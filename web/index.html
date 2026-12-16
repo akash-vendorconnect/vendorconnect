@@ -285,7 +285,7 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
     <span class="chip" id="roleChip">Guest</span>
   </header>
   <main id="app"></main>
-  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 1.3</span></div>
+  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 1.6</span></div>
 </div>
 <nav class="bottom"><div class="inner" id="bottomNav"></div></nav>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -295,8 +295,8 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
 /* ================= Config ================= */
 const SUPABASE_URL = "https://cdarzlhegnhmogilhmhk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sqoA9AXO5dkA_FNgo_kMgg_aASmESe7";
-const APP_VERSION_CODE = 4;
-const APP_VERSION_NAME = "1.3";
+const APP_VERSION_CODE = 7;
+const APP_VERSION_NAME = "1.6";
 const LS_SESSION = "vc_session_v1";
 
 /* ================= State ================= */
@@ -521,13 +521,13 @@ function go(key, arg){
   navStack = [];
   currentNav = (key === "guestCategory") ? "categories" :
                (key === "vendor" || key === "editVendor") ? "vendors" :
-               (key === "admin" || key === "signup" || key === "request") ? "profile" : key;
+               (key === "admin" || key === "signup" || key === "request" || key === "bulk") ? "profile" : key;
   renderNav();
   window.scrollTo({top:0});
   ({home:viewHome, categories:viewCategories, guestCategory:viewGuestCategory,
     vendors:viewVendors, vendor:viewVendor, marketplace:viewMarketplace, add:() => viewVendorForm(null),
     editVendor:viewVendorForm, saved:viewSaved, profile:viewProfile,
-    login:viewLogin, signup:viewSignup, request:viewRequest, admin:viewAdmin}[key] || viewHome)(arg);
+    login:viewLogin, signup:viewSignup, request:viewRequest, admin:viewAdmin, bulk:viewBulkImport}[key] || viewHome)(arg);
 }
 function pushView(fn){ navStack.push(fn); window.scrollTo({top:0}); fn(); }
 function back(){
@@ -885,7 +885,9 @@ function viewProfile(){
       <button class="menurow" onclick="go('saved')"><span class="ic">${ICONS.bookmark}</span>
         <span>Saved Vendors<span class="sub">Vendors you bookmarked</span></span><span class="chev">${ICONS.chev}</span></button>
       <button class="menurow" onclick="go('add')"><span class="ic">${ICONS.plus}</span>
-        <span>Add Vendor<span class="sub">Add a new vendor profile</span></span><span class="chev">${ICONS.chev}</span></button>` : `
+        <span>Add Vendor<span class="sub">Add a new vendor profile</span></span><span class="chev">${ICONS.chev}</span></button>
+      <button class="menurow" onclick="go('bulk')"><span class="ic">${ICONS.inbox}</span>
+        <span>Bulk Import<span class="sub">Upload many vendors from the Excel template</span></span><span class="chev">${ICONS.chev}</span></button>` : `
       <button class="menurow" onclick="refreshProfile()"><span class="ic">${ICONS.shield}</span>
         <span>Check Approval Status<span class="sub">See if the Super Admin approved you</span></span><span class="chev">${ICONS.chev}</span></button>`}
       ${isAdmin() ? `
@@ -972,6 +974,27 @@ function intlNumber(n){
   else if (/^1[3-9]\d{8}$/.test(d)) d = "880" + d;
   return d;
 }
+/* Duplicate-detection normalization: same vendor entered by different people
+   must match despite case, punctuation, Ltd/Enterprise suffixes, or
+   017... vs +88017... mobile formats. */
+const DUP_NAME_SUFFIXES = new Set(["ltd","limited","enterprise","enterprises","company","co","corp",
+  "corporation","inc","llc","pvt","private","plc","llp"]);
+function dupNormName(v){
+  let tokens = String(v ?? "").toLowerCase().replace(/&/g," and ")
+    .replace(/[^\p{L}\p{N}]+/gu," ").trim().split(/\s+/).filter(Boolean);
+  if (tokens[0] === "the") tokens.shift();
+  while (tokens.length > 1 && DUP_NAME_SUFFIXES.has(tokens[tokens.length-1])) tokens.pop();
+  return tokens.join(" ");
+}
+function dupNormMobile(v){
+  const d = intlNumber(v);
+  return d.length >= 10 ? d : null;
+}
+function dupNormEmail(v){
+  const e = String(v ?? "").trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : null;
+}
+const dupNormProduct = v => dupNormName(v);
 function sortedContacts(v){
   return (v.vendor_contacts || []).slice().sort((a,b) => (b.is_primary?1:0) - (a.is_primary?1:0));
 }
@@ -1437,6 +1460,43 @@ function removeItemRow(i){
   if (gone && gone.id) formState.removedItems.push(gone.id);
   renderItemRows();
 }
+/* Duplicate guard for Add/Edit Vendor: warn before creating a double entry
+   when the same vendor name or contact mobile/email already exists. */
+async function findVendorDuplicates(name, mobiles, emails, excludeId){
+  const rows = await rest("vendors",
+    "select=id,name,vendor_contacts(name,mobile,whatsapp,email)&deleted_at=is.null");
+  const nameKey = dupNormName(name);
+  const mobKeys = new Set(mobiles.map(dupNormMobile).filter(Boolean));
+  const emailKeys = new Set(emails.map(dupNormEmail).filter(Boolean));
+  const matches = [];
+  for (const v of (rows || [])){
+    if (excludeId && v.id === excludeId) continue;
+    const reasons = [];
+    if (nameKey && dupNormName(v.name) === nameKey) reasons.push("same vendor name");
+    for (const c of (v.vendor_contacts || [])){
+      const m1 = dupNormMobile(c.mobile), m2 = dupNormMobile(c.whatsapp), em = dupNormEmail(c.email);
+      if ((m1 && mobKeys.has(m1)) || (m2 && mobKeys.has(m2)))
+        reasons.push("same contact mobile " + (c.mobile || c.whatsapp));
+      if (em && emailKeys.has(em)) reasons.push("same contact email " + em);
+    }
+    if (reasons.length) matches.push({id:v.id, name:v.name, reasons:[...new Set(reasons)]});
+  }
+  return matches;
+}
+function showVendorDupSheet(matches, onSaveAnyway){
+  openSheet(`<h3>Possible duplicate vendor</h3>
+    <p class="sub">এই vendor-টা হয়তো আগেই entry করা আছে — double entry এড়াতে আগে দেখে নিন।
+    This vendor may already exist in the app:</p>
+    ${matches.map(m => `<div class="kv" style="align-items:center">
+      <span class="k"><b style="color:var(--text)">${esc(m.name)}</b><br>
+        <span class="small">${esc(m.reasons.join("; "))}</span></span>
+      <button class="btn small" onclick="closeSheet();openVendor('${m.id}')">View</button></div>`).join("")}
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn" style="flex:1" onclick="closeSheet()">Cancel</button>
+      <button class="btn primary" style="flex:1" id="dupSaveAnyway">Save anyway</button>
+    </div>`);
+  $("#dupSaveAnyway").onclick = () => { closeSheet(); onSaveAnyway(); };
+}
 async function saveVendor(e){
   e.preventDefault();
   syncFormState();
@@ -1456,6 +1516,27 @@ async function saveVendor(e){
     if (isAdmin() && $("#vfVerified")) payload.is_verified = $("#vfVerified").checked;
     if (!payload.name) throw new Error("Vendor name is required.");
     if (!payload.category_id) throw new Error("Please select a category.");
+
+    /* Duplicate guard: same vendor name / contact mobile / email already in app */
+    const dupMobiles = f.contacts.flatMap(c => [c.mobile, c.has_whatsapp ? c.whatsapp : ""]);
+    const dupEmails = f.contacts.map(c => c.email);
+    const dupSig = dupNormName(payload.name) + "|" +
+      dupMobiles.map(dupNormMobile).filter(Boolean).sort().join(",") + "|" +
+      dupEmails.map(dupNormEmail).filter(Boolean).sort().join(",");
+    if (f.dupConfirmed !== dupSig){
+      let dupMatches = [];
+      try { dupMatches = await findVendorDuplicates(payload.name, dupMobiles, dupEmails, f.editId); }
+      catch(e){ dupMatches = []; /* check is best-effort; never block saving on it */ }
+      if (dupMatches.length){
+        btn.disabled = false;
+        btn.textContent = f.editId ? "Save Changes" : "Add Vendor";
+        showVendorDupSheet(dupMatches, () => {
+          f.dupConfirmed = dupSig;
+          saveVendor({preventDefault(){}});
+        });
+        return;
+      }
+    }
 
     let vendorId = f.editId;
     if (vendorId){
@@ -2194,6 +2275,637 @@ async function downloadBackup(){
   } catch(e){ toast(e.message, true); }
   btn.disabled = false; btn.textContent = "⬇ Download Backup (JSON)";
 }
+
+
+/* ================= Bulk Import (Excel template) ================= */
+let bulkData = null;
+const BULK_HEADERS = {
+  vendors: {"vendor name":"name","category":"category","vendor type (import/local)":"vendor_type","vendor type":"vendor_type",
+    "description":"description","address":"address","area":"area","city":"city","website":"website",
+    "verified? (yes/no)":"verified","verified":"verified"},
+  contacts: {"vendor name":"vendor","contact person name":"name","designation":"designation",
+    "mobile (for call)":"mobile","mobile":"mobile","has whatsapp? (yes/no)":"has_whatsapp","has whatsapp":"has_whatsapp",
+    "whatsapp number (if different)":"whatsapp","whatsapp number":"whatsapp","whatsapp":"whatsapp",
+    "email":"email","primary contact? (yes/no)":"is_primary","primary contact":"is_primary"},
+  items: {"vendor name":"vendor","item type":"item_type","product / service name":"name","product/service name":"name",
+    "brand":"brand","unit":"unit","unit price":"unit_price","currency":"currency","moq":"moq","lead time":"lead_time",
+    "source name":"source_name","source location":"source_location","description":"description"},
+  entry: {"vendor name":"name","category":"category","vendor type (import/local)":"vendor_type","vendor type":"vendor_type",
+    "contact person":"contact_name","contact person name":"contact_name","designation":"designation",
+    "mobile (for call)":"mobile","mobile":"mobile","has whatsapp? (yes/no)":"has_whatsapp","has whatsapp":"has_whatsapp",
+    "whatsapp number (if different)":"whatsapp","whatsapp number":"whatsapp","whatsapp":"whatsapp","email":"email",
+    "address":"address","area":"area","city":"city","website":"website",
+    "products / services (comma separated)":"products","products / services":"products","products/services":"products",
+    "products and services":"products","products":"products","description":"description",
+    "verified? (yes/no)":"verified","verified":"verified"},
+  documents: {"vendor name":"vendor","trade license no":"trade_license","trade license expiry (yyyy-mm-dd)":"trade_license_expiry",
+    "trade license expiry":"trade_license_expiry","tin no":"tin","bin / vat no":"bin_vat","bin/vat no":"bin_vat",
+    "nid no":"nid","bank document info":"bank"}
+};
+const bulkNorm = v => String(v ?? "").trim().toLowerCase().replace(/\s+/g," ");
+const bulkStr = v => { const t = String(v ?? "").trim(); return t || null; };
+const bulkYes = v => /^(yes|y|true|1)$/i.test(String(v ?? "").trim());
+const bulkIsExample = v => /^example\b/i.test(String(v ?? "").trim());
+const BULK_SERVICE_WORDS = /\b(service|services|repair|repairing|rental|rent|transport|transportation|delivery|printing|installation|maintenance|courier|logistics|consultancy|designing)\b/i;
+function bulkSplitProducts(v){
+  const seen = new Set(), out = [];
+  for (const part of String(v ?? "").split(/[,;\n\r]+/)){
+    const name = part.trim().replace(/^[-•·]\s*/,"").trim();
+    if (!name || seen.has(bulkNorm(name))) continue;
+    seen.add(bulkNorm(name)); out.push(name);
+  }
+  return out;
+}
+/* Single-sheet "Vendor Entry" rows -> the vendors/contacts/items shape bulkValidate expects.
+   Documents are intentionally not part of bulk entry. */
+function bulkEntryToSheets(entryRows){
+  const sheets = {vendors:[], contacts:[], items:[], documents:[]};
+  for (const r of entryRows){
+    sheets.vendors.push({_row:r._row, _entryRow:r._row, _src:"Vendor Entry", name:r.name, category:r.category,
+      vendor_type:r.vendor_type, description:r.description, address:r.address, area:r.area,
+      city:r.city, website:r.website, verified:r.verified});
+    if (bulkStr(r.contact_name) || bulkStr(r.mobile) || bulkStr(r.email) || bulkStr(r.whatsapp))
+      sheets.contacts.push({_row:r._row, _entryRow:r._row, _src:"Vendor Entry", vendor:r.name, name:r.contact_name,
+        designation:r.designation, mobile:r.mobile, has_whatsapp:r.has_whatsapp,
+        whatsapp:r.whatsapp, email:r.email, is_primary:"Yes"});
+    for (const name of bulkSplitProducts(r.products))
+      sheets.items.push({_row:r._row, _entryRow:r._row, _src:"Vendor Entry", vendor:r.name,
+        item_type: BULK_SERVICE_WORDS.test(name) ? "service" : "product", name});
+  }
+  return sheets;
+}
+function bulkIsEntryRows(rows){
+  if (!rows || !rows.length) return false;
+  const head = rows[0].map(h => bulkNorm(String(h ?? "").replace(/\*/g,"")));
+  return head.includes("vendor name") &&
+    head.some(h => h.startsWith("products / services") || h === "products/services" || h === "products");
+}
+function bulkRowsToObjects(rows, map){
+  if (!rows || !rows.length) return [];
+  const head = rows[0].map(h => map[bulkNorm(String(h ?? "").replace(/\*/g,""))] || null);
+  const out = [];
+  for (let i = 1; i < rows.length; i++){
+    const r = rows[i] || [];
+    if (r.every(c => String(c ?? "").trim() === "")) continue;
+    const o = {_row: i + 1};
+    head.forEach((k, j) => { if (k) o[k] = r[j]; });
+    out.push(o);
+  }
+  return out;
+}
+function bulkParseCsv(text){
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){
+      if (c === '"'){ if (text[i+1] === '"'){ cur += '"'; i++; } else q = false; }
+      else cur += c;
+    } else if (c === '"') q = true;
+    else if (c === ","){ row.push(cur); cur = ""; }
+    else if (c === "\n"){ row.push(cur); rows.push(row); row = []; cur = ""; }
+    else if (c !== "\r") cur += c;
+  }
+  if (cur !== "" || row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
+function parseGoogleSheetLink(url){
+  const s = String(url || "").trim();
+  const m = s.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/) || s.match(/[?&]id=([a-zA-Z0-9-_]{20,})/);
+  if (!m) return null;
+  const g = s.match(/[#?&]gid=(\d+)/);
+  return {id: m[1], gid: g ? g[1] : "0"};
+}
+function viewBulkImport(){
+  if (!isApproved()) return go("login");
+  bulkData = null;
+  app.innerHTML = `
+    ${backBtn}
+    <section class="hero" style="padding:24px 22px">
+      <h2 style="margin:0 0 6px">Bulk Import</h2>
+      <p style="margin:0">Upload the VendorConnect Excel template — or a shared Google Sheet — to add many vendors at once.</p>
+    </section>
+    <div class="card">
+      <h4 style="margin:0 0 8px">How it works</h4>
+      <p class="sub" style="margin:0 0 8px">Use the template file <b>VendorConnect-Bulk-Vendor-Upload-Template.xlsx</b> (shared with you separately).
+      Everything goes in the single <b>Vendor Entry</b> sheet — one row per vendor with category, contact person, mobile, WhatsApp,
+      address and products/services (comma separated). Example rows are skipped automatically.
+      Nothing is imported until you review the preview and confirm.</p>
+      <p class="sub" style="margin:0 0 8px">Only <b>Vendor Name</b> and <b>Category</b> are required (category must match an existing category name,
+      e.g. Packaging Materials); everything else is optional. Government documents are not part of bulk entry —
+      add Trade License / TIN / BIN / NID later from each vendor's profile. A CSV with the same columns also works.</p>
+      <p class="sub" style="margin:0"><b>Duplicate protection:</b> if several people entry into the same sheet, the preview detects
+      the same vendor / contact person / product entered twice — by name, mobile or email, inside the file and against
+      vendors already in the app — so double entries are not created.</p>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <label class="f"><span>Excel or CSV file (.xlsx, .xls, .csv)</span>
+        <input type="file" id="bulkFile" accept=".xlsx,.xls,.csv" onchange="handleBulkFile(this)"></label>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h4 style="margin:0 0 8px">Import from Google Sheet</h4>
+      <p class="sub" style="margin:0 0 10px">Paste the share link of the Google Sheet where your team entries vendors
+      (same Vendor Entry columns). The sheet must be shared as <b>“Anyone with the link can view”</b>.</p>
+      <label class="f"><span>Google Sheet link</span>
+        <input type="url" id="bulkSheetUrl" placeholder="https://docs.google.com/spreadsheets/d/…/edit?usp=sharing"></label>
+      <button class="btn primary block" onclick="handleBulkSheet()">Read Google Sheet</button>
+      <div id="bulkPreview"></div>
+    </div>`;
+}
+async function bulkProcessSheets(sheets, label){
+  bulkData = await bulkValidate(sheets);
+  bulkData.fileName = label;
+  bulkRenderPreview(label);
+}
+async function handleBulkSheet(){
+  const box = $("#bulkPreview");
+  const url = ($("#bulkSheetUrl") || {}).value || "";
+  const parsed = parseGoogleSheetLink(url);
+  if (!box) return;
+  if (!parsed){
+    box.innerHTML = `<div class="banner" style="margin-top:12px">${ICONS.alert}<span>
+      This does not look like a Google Sheet link. / এটা Google Sheet-এর link মনে হচ্ছে না —
+      sheet-এর Share বাটন থেকে link copy করে এখানে paste করুন।</span></div>`;
+    return;
+  }
+  bulkData = null;
+  box.innerHTML = `<div class="loading" style="padding:16px"><div class="spinner"></div>Reading Google Sheet…</div>`;
+  try {
+    const csvUrl = "https://docs.google.com/spreadsheets/d/" + parsed.id +
+                   "/export?format=csv&gid=" + parsed.gid;
+    let res;
+    try { res = await fetch(csvUrl); }
+    catch(e){ throw new Error("sheet-unreachable"); }
+    const text = await res.text();
+    if (!res.ok || /^\s*<!doctype html/i.test(text) || /^\s*<html/i.test(text))
+      throw new Error("sheet-not-shared");
+    const rows = bulkParseCsv(text);
+    if (!rows.length || !rows[0].some(c => String(c || "").trim()))
+      throw new Error("sheet-empty");
+    const sheets = bulkIsEntryRows(rows)
+      ? bulkEntryToSheets(bulkRowsToObjects(rows, BULK_HEADERS.entry))
+      : {vendors:bulkRowsToObjects(rows, BULK_HEADERS.vendors), contacts:[], items:[], documents:[]};
+    if (!sheets.vendors.length) throw new Error("sheet-no-vendors");
+    await bulkProcessSheets(sheets, "Google Sheet");
+  } catch(e){
+    const msg = e.message === "sheet-not-shared" || e.message === "sheet-unreachable"
+      ? `Google Sheet-টা পড়া যাচ্ছে না। Sheet-এর Share settings-এ <b>“Anyone with the link” → Viewer</b> করে আবার চেষ্টা করুন।
+         তাতেও না হলে sheet থেকে <b>File → Download → Microsoft Excel (.xlsx)</b> করে উপরে file upload করুন।
+         <br><span class="small">The sheet could not be read. Set sharing to “Anyone with the link can view”, or download it as .xlsx and upload the file above.</span>`
+      : e.message === "sheet-empty" || e.message === "sheet-no-vendors"
+      ? `Sheet-এ vendor data পাওয়া যায়নি। প্রথম সারিতে template-এর header (Vendor Name, Category, … Products / Services) আছে কিনা দেখুন।
+         <br><span class="small">No vendor data found — check the header row matches the template.</span>`
+      : esc(e.message || e);
+    box.innerHTML = `<div class="banner" style="margin-top:12px">${ICONS.alert}<span>${msg}</span></div>`;
+  }
+}
+async function handleBulkFile(input){
+  const file = input.files && input.files[0];
+  const box = $("#bulkPreview");
+  if (!file || !box) return;
+  bulkData = null;
+  box.innerHTML = `<div class="loading" style="padding:16px"><div class="spinner"></div>Reading ${esc(file.name)}…</div>`;
+  try {
+    let sheets = {vendors:[], contacts:[], items:[], documents:[]};
+    if (/\.csv$/i.test(file.name)){
+      const rows = bulkParseCsv(await file.text());
+      sheets = bulkIsEntryRows(rows)
+        ? bulkEntryToSheets(bulkRowsToObjects(rows, BULK_HEADERS.entry))
+        : {vendors:bulkRowsToObjects(rows, BULK_HEADERS.vendors), contacts:[], items:[], documents:[]};
+    } else {
+      if (!window.XLSX){
+        await new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+          s.onload = resolve; s.onerror = () => reject(new Error("Excel reader could not be loaded. Please check your internet connection and try again."));
+          document.head.appendChild(s);
+        });
+      }
+      const wb = window.XLSX.read(new Uint8Array(await file.arrayBuffer()), {type:"array", cellDates:true});
+      const pick = names => {
+        const key = wb.SheetNames.find(n => names.includes(bulkNorm(n)));
+        return key ? window.XLSX.utils.sheet_to_json(wb.Sheets[key], {header:1, defval:"", raw:true}) : [];
+      };
+      const entryRows = pick(["vendor entry"]);
+      if (entryRows.length){
+        sheets = bulkEntryToSheets(bulkRowsToObjects(entryRows, BULK_HEADERS.entry));
+      } else {
+        /* Any sheet whose headers look like the single-sheet format */
+        let found = null;
+        for (const n of wb.SheetNames){
+          const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, defval:"", raw:true});
+          if (bulkIsEntryRows(rows)){ found = rows; break; }
+        }
+        if (found) sheets = bulkEntryToSheets(bulkRowsToObjects(found, BULK_HEADERS.entry));
+        else {
+          /* Previous multi-sheet template (backward compatible) */
+          sheets.vendors = bulkRowsToObjects(pick(["vendors"]), BULK_HEADERS.vendors);
+          sheets.contacts = bulkRowsToObjects(pick(["contacts"]), BULK_HEADERS.contacts);
+          sheets.items = bulkRowsToObjects(pick(["products & services","products and services","products"]), BULK_HEADERS.items);
+          sheets.documents = bulkRowsToObjects(pick(["documents"]), BULK_HEADERS.documents);
+        }
+      }
+      if (!sheets.vendors.length && !sheets.contacts.length && !sheets.items.length && !sheets.documents.length)
+        throw new Error("No vendor data found. Please use the VendorConnect template (Vendor Entry sheet).");
+    }
+    await bulkProcessSheets(sheets, file.name);
+  } catch(e){
+    box.innerHTML = `<div class="banner" style="margin-top:12px">${ICONS.alert}<span>${esc(e.message || e)}</span></div>`;
+  }
+}
+async function bulkValidate(sheets){
+  await loadCategories();
+  let existing = [];
+  try {
+    existing = await rest("vendors",
+      "select=id,name,vendor_contacts(name,mobile,whatsapp,email),vendor_items(name,is_active)&deleted_at=is.null");
+  } catch(e){
+    existing = await rest("vendors","select=id,name&deleted_at=is.null");
+  }
+  existing = existing || [];
+  const dbByName = new Map(existing.map(v => [bulkNorm(v.name), v]));
+  const dbByDupName = new Map(), dbByMobile = new Map(), dbByEmail = new Map();
+  for (const v of existing){
+    const nk = dupNormName(v.name);
+    if (nk && !dbByDupName.has(nk)) dbByDupName.set(nk, v);
+    for (const c of (v.vendor_contacts || [])){
+      const m1 = dupNormMobile(c.mobile), m2 = dupNormMobile(c.whatsapp), em = dupNormEmail(c.email);
+      if (m1 && !dbByMobile.has(m1)) dbByMobile.set(m1, v);
+      if (m2 && !dbByMobile.has(m2)) dbByMobile.set(m2, v);
+      if (em && !dbByEmail.has(em)) dbByEmail.set(em, v);
+    }
+  }
+  const catByName = new Map(categories.map(c => [bulkNorm(c.name), c]));
+  const errors = [], notes = [];
+  const vendors = [], rejectedEntryRows = new Set();
+  for (const r of sheets.vendors){
+    const name = bulkStr(r.name);
+    if (!name){ errors.push(`${r._src || "Vendors"} row ${r._row}: Vendor Name is missing — skipped.`); continue; }
+    if (bulkIsExample(name)) continue;
+    const cat = catByName.get(bulkNorm(r.category));
+    if (!bulkStr(r.category)){ errors.push(`${r._src || "Vendors"} row ${r._row} (${name}): Category is missing — skipped.`);
+      if (r._entryRow) rejectedEntryRows.add(r._entryRow); continue; }
+    if (!cat){ errors.push(`${r._src || "Vendors"} row ${r._row} (${name}): unknown category "${bulkStr(r.category)}" — skipped. Categories are not auto-created.`);
+      if (r._entryRow) rejectedEntryRows.add(r._entryRow); continue; }
+    let vtype = bulkNorm(r.vendor_type) || null;
+    if (vtype && !["import","local"].includes(vtype)){ notes.push(`${r._src || "Vendors"} row ${r._row} (${name}): vendor type "${bulkStr(r.vendor_type)}" is not Import/Local — saved without type.`); vtype = null; }
+    vendors.push({idx:vendors.length, row:r._row, entryRow:r._entryRow || null, src:r._src || "Vendors",
+      name, nameKey:dupNormName(name), category_id:cat.id, category_name:cat.name, vendor_type:vtype,
+      description:bulkStr(r.description), address:bulkStr(r.address), area:bulkStr(r.area),
+      city:bulkStr(r.city) || "Dhaka", website:bulkStr(r.website), is_verified:bulkYes(r.verified),
+      existing_id:null, dbMatch:null, dupOf:null, dupReasons:[], _mobiles:[], _emails:[]});
+  }
+  const resolveVendorIdx = (vendorName, entryRow) => {
+    if (entryRow){
+      const byRow = vendors.find(v => v.entryRow === entryRow);
+      if (byRow) return byRow.idx;
+    }
+    const nk = dupNormName(vendorName);
+    const byName = vendors.find(v => v.nameKey === nk) ||
+                   vendors.find(v => bulkNorm(v.name) === bulkNorm(vendorName));
+    return byName ? byName.idx : -1;
+  };
+  /* Collect each file vendor's contact mobiles/emails for duplicate matching */
+  for (const r of sheets.contacts){
+    const vn = bulkStr(r.vendor);
+    if (!vn || bulkIsExample(vn)) continue;
+    const idx = resolveVendorIdx(vn, r._entryRow);
+    if (idx < 0) continue;
+    const m = dupNormMobile(r.mobile), w = dupNormMobile(r.whatsapp), em = dupNormEmail(r.email);
+    if (m) vendors[idx]._mobiles.push(m);
+    if (w) vendors[idx]._mobiles.push(w);
+    if (em) vendors[idx]._emails.push(em);
+  }
+  /* (a) Duplicates within the file: same name / mobile / email as an earlier row */
+  const seenName = new Map(), seenMobile = new Map(), seenEmail = new Map();
+  for (const v of vendors){
+    const matches = [];
+    if (v.nameKey && seenName.has(v.nameKey))
+      matches.push({root:seenName.get(v.nameKey), reason:`same vendor name as row ${vendors[seenName.get(v.nameKey)].row}`});
+    for (const m of v._mobiles)
+      if (seenMobile.has(m))
+        matches.push({root:seenMobile.get(m), reason:`same mobile ${m} as row ${vendors[seenMobile.get(m)].row}`});
+    for (const em of v._emails)
+      if (seenEmail.has(em))
+        matches.push({root:seenEmail.get(em), reason:`same email ${em} as row ${vendors[seenEmail.get(em)].row}`});
+    if (matches.length){
+      v.dupOf = Math.min(...matches.map(x => x.root));
+      v.dupReasons = [...new Set(matches.map(x => x.reason))];
+    }
+    const root = v.dupOf === null ? v.idx : v.dupOf;
+    if (v.nameKey && !seenName.has(v.nameKey)) seenName.set(v.nameKey, root);
+    for (const m of v._mobiles) if (!seenMobile.has(m)) seenMobile.set(m, root);
+    for (const em of v._emails) if (!seenEmail.has(em)) seenEmail.set(em, root);
+  }
+  /* (b) Duplicates against vendors already in the database */
+  for (const v of vendors){
+    let hit = null, reason = null;
+    if (v.nameKey && dbByDupName.has(v.nameKey)){ hit = dbByDupName.get(v.nameKey); reason = "same vendor name"; }
+    if (!hit) for (const m of v._mobiles)
+      if (dbByMobile.has(m)){ hit = dbByMobile.get(m); reason = "same mobile " + m; break; }
+    if (!hit) for (const em of v._emails)
+      if (dbByEmail.has(em)){ hit = dbByEmail.get(em); reason = "same email " + em; break; }
+    if (hit){
+      v.existing_id = hit.id;
+      v.dbMatch = {id:hit.id, name:hit.name, reason};
+    }
+  }
+  const dbVendorById = new Map(existing.map(v => [v.id, v]));
+  const existingContactKeys = vendorId => {
+    const dv = dbVendorById.get(vendorId), keys = new Set();
+    for (const c of ((dv && dv.vendor_contacts) || [])){
+      const m1 = dupNormMobile(c.mobile), m2 = dupNormMobile(c.whatsapp), em = dupNormEmail(c.email);
+      if (m1) keys.add("m:" + m1);
+      if (m2) keys.add("m:" + m2);
+      if (em) keys.add("e:" + em);
+    }
+    return keys;
+  };
+  const existingItemKeys = vendorId => {
+    const dv = dbVendorById.get(vendorId), keys = new Set();
+    for (const it of ((dv && dv.vendor_items) || []))
+      if (it.is_active !== false) keys.add(dupNormProduct(it.name));
+    return keys;
+  };
+  const rootOf = idx => vendors[idx].dupOf === null ? idx : vendors[idx].dupOf;
+  const targetExistingId = idx => {
+    if (idx < 0) return null;
+    return vendors[idx].existing_id || vendors[rootOf(idx)].existing_id || null;
+  };
+  const knownDb = vn => dbByDupName.get(dupNormName(vn)) || dbByName.get(bulkNorm(vn)) || null;
+
+  const contacts = [];
+  for (const r of sheets.contacts){
+    const vn = bulkStr(r.vendor);
+    if (!vn || bulkIsExample(vn)) continue;
+    if (r._entryRow && rejectedEntryRows.has(r._entryRow)) continue;
+    const vendorIdx = resolveVendorIdx(vn, r._entryRow);
+    const dbHit = vendorIdx < 0 ? knownDb(vn) : null;
+    if (vendorIdx < 0 && !dbHit){ errors.push(`${r._src || "Contacts"} row ${r._row}: vendor "${vn}" is not in this file or database — skipped.`); continue; }
+    let mobile = bulkStr(r.mobile);
+    if (mobile && /^1\d{9}$/.test(mobile.replace(/[\s()-]/g,""))) mobile = "0" + mobile.replace(/[\s()-]/g,"");
+    let wa = bulkStr(r.whatsapp);
+    if (wa && /^1\d{9}$/.test(wa.replace(/[\s()-]/g,""))) wa = "0" + wa.replace(/[\s()-]/g,"");
+    if (mobile && !/^\+?\d{7,15}$/.test(mobile.replace(/[\s()-]/g,""))){
+      errors.push(`${r._src || "Contacts"} row ${r._row} (${vn}): mobile "${mobile}" does not look valid — skipped.`); continue;
+    }
+    if (!bulkStr(r.name) && !mobile && !bulkStr(r.email) && !wa) continue;
+    const existId = vendorIdx < 0 ? dbHit.id : targetExistingId(vendorIdx);
+    contacts.push({row:r._row, vendor:vn, vendorIdx, existing_id:existId,
+      name:bulkStr(r.name), designation:bulkStr(r.designation),
+      mobile, email:bulkStr(r.email), has_whatsapp:bulkYes(r.has_whatsapp),
+      whatsapp:bulkYes(r.has_whatsapp) ? wa : null, is_primary:bulkYes(r.is_primary),
+      _mobKey:dupNormMobile(mobile) || dupNormMobile(wa), _emailKey:dupNormEmail(r.email),
+      _existingKeys: existId ? [...existingContactKeys(existId)] : []});
+  }
+  const items = [];
+  for (const r of sheets.items){
+    const vn = bulkStr(r.vendor);
+    if (!vn || bulkIsExample(vn)) continue;
+    if (r._entryRow && rejectedEntryRows.has(r._entryRow)) continue;
+    const vendorIdx = resolveVendorIdx(vn, r._entryRow);
+    const dbHit = vendorIdx < 0 ? knownDb(vn) : null;
+    if (vendorIdx < 0 && !dbHit){ errors.push(`${r._src || "Products & Services"} row ${r._row}: vendor "${vn}" is not in this file or database — skipped.`); continue; }
+    const type = bulkNorm(r.item_type);
+    if (!["product","goods","material","service","source"].includes(type)){
+      errors.push(`${r._src || "Products & Services"} row ${r._row} (${vn}): Item Type "${bulkStr(r.item_type) || "(blank)"}" must be Product/Goods/Material/Service/Source — skipped.`); continue;
+    }
+    if (!bulkStr(r.name)){ errors.push(`${r._src || "Products & Services"} row ${r._row} (${vn}): Product / Service Name is missing — skipped.`); continue; }
+    let price = null;
+    if (bulkStr(r.unit_price) !== null){
+      price = parseFloat(String(r.unit_price).replace(/,/g,""));
+      if (!isFinite(price) || price < 0){ errors.push(`${r._src || "Products & Services"} row ${r._row} (${vn}): Unit Price "${bulkStr(r.unit_price)}" is not a number — skipped.`); continue; }
+    }
+    const existId = vendorIdx < 0 ? dbHit.id : targetExistingId(vendorIdx);
+    items.push({row:r._row, vendor:vn, vendorIdx, existing_id:existId, item_type:type, name:bulkStr(r.name),
+      brand:bulkStr(r.brand), unit:bulkStr(r.unit), unit_price:price,
+      currency:(bulkStr(r.currency) || "BDT").toUpperCase(),
+      moq:bulkStr(r.moq), lead_time:bulkStr(r.lead_time), source_name:bulkStr(r.source_name),
+      source_location:bulkStr(r.source_location), description:bulkStr(r.description),
+      _prodKey:dupNormProduct(r.name),
+      _existingKeys: existId ? [...existingItemKeys(existId)] : []});
+  }
+  const documents = [];
+  const docFields = [["trade_license","trade_license"],["tin","tin"],["bin_vat","bin_vat"],["nid","nid"],["bank","bank"]];
+  for (const r of sheets.documents){
+    const vn = bulkStr(r.vendor);
+    if (!vn || bulkIsExample(vn)) continue;
+    const vendorIdx = resolveVendorIdx(vn, r._entryRow);
+    const dbHit = vendorIdx < 0 ? knownDb(vn) : null;
+    if (vendorIdx < 0 && !dbHit){ errors.push(`Documents row ${r._row}: vendor "${vn}" is not in this file or database — skipped.`); continue; }
+    let expiry = null;
+    const rawExp = r.trade_license_expiry;
+    if (rawExp instanceof Date && !isNaN(rawExp)) expiry = rawExp.toISOString().slice(0,10);
+    else if (bulkStr(rawExp)){
+      const m = String(rawExp).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) expiry = `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;
+      else notes.push(`Documents row ${r._row} (${vn}): Trade License Expiry "${bulkStr(rawExp)}" is not YYYY-MM-DD — expiry not saved.`);
+    }
+    for (const [field, docType] of docFields){
+      const num = bulkStr(r[field]);
+      if (!num) continue;
+      documents.push({row:r._row, vendor:vn, vendorIdx,
+        existing_id: vendorIdx < 0 ? dbHit.id : targetExistingId(vendorIdx),
+        doc_type:docType, doc_number:num,
+        expiry_date: docType === "trade_license" ? expiry : null,
+        _docKey:docType + ":" + bulkNorm(num)});
+    }
+  }
+  /* Duplicate groups for the preview */
+  const dupGroups = [];
+  const byRoot = new Map();
+  for (const v of vendors){
+    const root = rootOf(v.idx);
+    if (!byRoot.has(root)) byRoot.set(root, []);
+    byRoot.get(root).push(v);
+  }
+  for (const [root, members] of byRoot){
+    if (members.length < 2) continue;
+    const reasons = [...new Set(members.flatMap(v => v.dupReasons))];
+    dupGroups.push(`Rows ${members.map(v => v.row).join(" & ")} (${members.map(v => `"${v.name}"`).join(", ")}) — ${reasons.join("; ")}`);
+  }
+  for (const v of vendors)
+    if (v.dbMatch)
+      dupGroups.push(`Row ${v.row} "${v.name}" matches existing vendor "${v.dbMatch.name}" — ${v.dbMatch.reason}`);
+  return {vendors, contacts, items, documents, errors, notes, dupGroups, mode:"skip", fileName:null,
+          dbByName: Object.fromEntries([...dbByName].map(([k,v]) => [k, v.id]))};
+}
+/* What will actually be imported, per duplicate-handling mode:
+   skip    = keep first occurrence, skip duplicate rows; existing vendors get
+             only new contacts/products attached (never double).
+   merge   = duplicate rows merge their new contacts/products into the first
+             occurrence / existing vendor.
+   anyway  = import everything, duplicates included. */
+function bulkPlan(d){
+  const mode = d.mode || "skip";
+  const vendors = d.vendors;
+  const rootOf = idx => vendors[idx].dupOf === null ? idx : vendors[idx].dupOf;
+  const action = vendors.map(v => {
+    if (mode === "anyway") return "create";
+    if (v.dupOf !== null) return mode === "merge" ? "merge" : "skip";
+    return v.existing_id ? "attach" : "create";
+  });
+  const effIdx = vendorIdx => {
+    if (vendorIdx < 0) return -1;
+    if (action[vendorIdx] === "skip") return null;
+    if (action[vendorIdx] === "merge") return rootOf(vendorIdx);
+    return vendorIdx;
+  };
+  const plan = {mode, action,
+    create: vendors.filter(v => action[v.idx] === "create"),
+    attach: vendors.filter(v => action[v.idx] === "attach"),
+    merged: vendors.filter(v => action[v.idx] === "merge"),
+    skippedVendors: vendors.filter(v => action[v.idx] === "skip"),
+    contacts:[], items:[], documents:[],
+    skippedContacts:0, skippedItems:0, skippedDocuments:0};
+  const seenContacts = new Map(), seenItems = new Map(), seenDocs = new Map();
+  const seenFor = (map, key) => { if (!map.has(key)) map.set(key, new Set()); return map.get(key); };
+  for (const c of d.contacts){
+    const eff = effIdx(c.vendorIdx);
+    if (eff === null){ plan.skippedContacts++; continue; }
+    const targetKey = eff < 0 ? "db:" + c.existing_id : "v:" + eff;
+    const seen = seenFor(seenContacts, targetKey);
+    if ((mode !== "anyway" || eff < 0) && c._existingKeys)
+      for (const k of c._existingKeys) seen.add(k);
+    const keys = [c._mobKey ? "m:" + c._mobKey : null, c._emailKey ? "e:" + c._emailKey : null].filter(Boolean);
+    if (keys.length && keys.some(k => seen.has(k))){ plan.skippedContacts++; continue; }
+    keys.forEach(k => seen.add(k));
+    plan.contacts.push(Object.assign({}, c, {effIdx:eff}));
+  }
+  for (const it of d.items){
+    const eff = effIdx(it.vendorIdx);
+    if (eff === null){ plan.skippedItems++; continue; }
+    const targetKey = eff < 0 ? "db:" + it.existing_id : "v:" + eff;
+    const seen = seenFor(seenItems, targetKey);
+    if ((mode !== "anyway" || eff < 0) && it._existingKeys)
+      for (const k of it._existingKeys) seen.add(k);
+    if (it._prodKey && seen.has(it._prodKey)){ plan.skippedItems++; continue; }
+    if (it._prodKey) seen.add(it._prodKey);
+    plan.items.push(Object.assign({}, it, {effIdx:eff}));
+  }
+  for (const doc of d.documents){
+    const eff = effIdx(doc.vendorIdx);
+    if (eff === null){ plan.skippedDocuments++; continue; }
+    const targetKey = eff < 0 ? "db:" + doc.existing_id : "v:" + eff;
+    const seen = seenFor(seenDocs, targetKey);
+    if (seen.has(doc._docKey)){ plan.skippedDocuments++; continue; }
+    seen.add(doc._docKey);
+    plan.documents.push(Object.assign({}, doc, {effIdx:eff}));
+  }
+  return plan;
+}
+function setBulkMode(mode){
+  if (!bulkData) return;
+  bulkData.mode = mode;
+  bulkRenderPreview(bulkData.fileName || "Import");
+}
+function bulkRenderPreview(fileName){
+  const d = bulkData, box = $("#bulkPreview");
+  if (!d || !box) return;
+  const plan = bulkPlan(d);
+  const importable = plan.create.length + plan.contacts.length + plan.items.length + plan.documents.length;
+  const list = arr => arr.length ? `<ul style="margin:6px 0 0;padding-left:18px">${arr.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  const radio = (value, label) => `
+    <label style="display:flex;gap:9px;align-items:flex-start;font-size:14px;color:var(--text);padding:7px 0;cursor:pointer">
+      <input type="radio" name="bulkMode" value="${value}" ${plan.mode===value?"checked":""}
+        onchange="setBulkMode(this.value)" style="width:19px;height:19px;margin-top:1px;accent-color:#2dff8f">
+      <span>${label}</span></label>`;
+  box.innerHTML = `
+    <h4 style="margin:14px 0 8px">Preview — ${esc(fileName)}</h4>
+    <div class="kv"><span class="k">New vendors to create</span><span class="v">${plan.create.length}</span></div>
+    <div class="kv"><span class="k">Existing vendors (attach new only)</span><span class="v">${plan.attach.length}</span></div>
+    ${plan.merged.length ? `<div class="kv"><span class="k">Duplicate rows merged</span><span class="v">${plan.merged.length}</span></div>` : ""}
+    ${plan.skippedVendors.length ? `<div class="kv"><span class="k">Duplicate rows skipped</span><span class="v">${plan.skippedVendors.length}</span></div>` : ""}
+    <div class="kv"><span class="k">Contacts to import</span><span class="v">${plan.contacts.length}${plan.skippedContacts ? ` <span class="small">(${plan.skippedContacts} duplicate skipped)</span>` : ""}</span></div>
+    <div class="kv"><span class="k">Products &amp; services to import</span><span class="v">${plan.items.length}${plan.skippedItems ? ` <span class="small">(${plan.skippedItems} duplicate skipped)</span>` : ""}</span></div>
+    ${d.documents.length ? `<div class="kv"><span class="k">Documents</span><span class="v">${plan.documents.length}</span></div>` : ""}
+    ${d.dupGroups.length ? `<div class="banner" style="margin-top:12px">${ICONS.alert}<span>
+      <b>Duplicates detected (${d.dupGroups.length}) — double entry হবে না</b>${list(d.dupGroups)}</span></div>
+      <div style="margin-top:10px">
+        <b style="font-size:14px">Duplicate rows-এর ক্ষেত্রে কী হবে?</b>
+        ${radio("skip","<b>Skip duplicates</b> (recommended) — প্রথম entry-টাই থাকবে, পরের duplicate row বাদ যাবে। Existing vendor-এ শুধু নতুন contact/product যোগ হবে।")}
+        ${radio("merge","<b>Merge</b> — duplicate row-এর নতুন contact/product প্রথম vendor / existing vendor-এর সাথে মিশে যাবে।")}
+        ${radio("anyway","<b>Import anyway</b> — duplicate সহ সবই import হবে (double entry হতে পারে)।")}
+      </div>` : ""}
+    ${d.notes.length ? `<div class="banner info" style="margin-top:12px">${ICONS.checkCircle}<span><b>Notes</b>${list(d.notes)}</span></div>` : ""}
+    ${d.errors.length ? `<div class="banner" style="margin-top:12px">${ICONS.alert}<span><b>${d.errors.length} row(s) will be skipped</b>${list(d.errors)}</span></div>` : ""}
+    ${importable ? `<button class="btn primary block" style="margin-top:14px" id="bulkGo" onclick="runBulkImport()">Confirm Import</button>`
+                 : `<p class="sub" style="margin-top:12px">Nothing new to import — everything is already in the app or was skipped above.</p>`}
+    <div id="bulkProgress" style="margin-top:12px"></div>`;
+}
+async function runBulkImport(){
+  if (!bulkData) return;
+  const d = bulkData, plan = bulkPlan(d);
+  const btn = $("#bulkGo"), prog = $("#bulkProgress");
+  if (btn) btn.disabled = true;
+  const total = plan.create.length + plan.contacts.length + plan.items.length + plan.documents.length;
+  let done = 0;
+  const tick = label => { done++; if (prog) prog.innerHTML =
+    `<div class="loading" style="padding:12px"><div class="spinner"></div>Importing… ${done}/${total} — ${esc(label)}</div>`; };
+  const created = {vendors:0, contacts:0, items:0, documents:0};
+  const failures = [];
+  const idByIdx = {};
+  for (const v of plan.attach) idByIdx[v.idx] = v.existing_id;
+  for (const v of plan.create){
+    try {
+      const rows = await restWrite("POST","vendors",{
+        name:v.name, category_id:v.category_id, vendor_type:v.vendor_type, description:v.description,
+        address:v.address, area:v.area, city:v.city, website:v.website, is_verified:v.is_verified,
+        created_by:profile.id, updated_by:profile.id});
+      idByIdx[v.idx] = rows[0].id; created.vendors++;
+    } catch(e){ failures.push(`Vendor "${v.name}" (row ${v.row}): ${e.message}`); }
+    tick(v.name);
+  }
+  for (const v of plan.merged) idByIdx[v.idx] = idByIdx[v.dupOf];
+  const targetId = rec => rec.effIdx < 0 ? rec.existing_id : idByIdx[rec.effIdx];
+  for (const c of plan.contacts){
+    const vid = targetId(c);
+    if (!vid){ failures.push(`Contacts row ${c.row} (${c.vendor}): vendor was not created, contact skipped.`); tick(c.vendor); continue; }
+    try {
+      await restWrite("POST","vendor_contacts",{vendor_id:vid, name:c.name, designation:c.designation,
+        mobile:c.mobile, email:c.email, has_whatsapp:c.has_whatsapp, whatsapp:c.whatsapp, is_primary:c.is_primary});
+      created.contacts++;
+    } catch(e){ failures.push(`Contacts row ${c.row} (${c.vendor}): ${e.message}`); }
+    tick(c.vendor);
+  }
+  for (const it of plan.items){
+    const vid = targetId(it);
+    if (!vid){ failures.push(`Products & Services row ${it.row} (${it.vendor}): vendor was not created, item skipped.`); tick(it.vendor); continue; }
+    try {
+      await restWrite("POST","vendor_items",{vendor_id:vid, item_type:it.item_type, name:it.name,
+        brand:it.brand, unit:it.unit, unit_price:it.unit_price, currency:it.currency, moq:it.moq,
+        lead_time:it.lead_time, source_name:it.source_name, source_location:it.source_location,
+        description:it.description, is_active:true, created_by:profile.id});
+      created.items++;
+    } catch(e){ failures.push(`Products & Services row ${it.row} (${it.vendor} — ${it.name}): ${e.message}`); }
+    tick(it.vendor);
+  }
+  for (const doc of plan.documents){
+    const vid = targetId(doc);
+    if (!vid){ failures.push(`Documents row ${doc.row} (${doc.vendor}): vendor was not created, document skipped.`); tick(doc.vendor); continue; }
+    try {
+      await restWrite("POST","vendor_documents",{vendor_id:vid, doc_type:doc.doc_type,
+        doc_number:doc.doc_number, file_path:null, file_name:null, expiry_date:doc.expiry_date,
+        uploaded_by:profile.id});
+      created.documents++;
+    } catch(e){ failures.push(`Documents row ${doc.row} (${doc.vendor} — ${doc.doc_type}): ${e.message}`); }
+    tick(doc.vendor);
+  }
+  const skippedDup = plan.skippedVendors.length + plan.skippedContacts + plan.skippedItems + plan.skippedDocuments;
+  audit("bulk_import","vendors",null,Object.assign({}, created,
+    {failures:failures.length, mode:plan.mode, duplicates_skipped:skippedDup, merged:plan.merged.length}));
+  bulkData = null;
+  if (prog) prog.innerHTML = `
+    <div class="banner info">${ICONS.checkCircle}<span><b>Import finished.</b>
+      Created: ${created.vendors} vendor(s), ${created.contacts} contact(s),
+      ${created.items} product/service item(s)${created.documents ? `, ${created.documents} document(s)` : ""}.
+      ${skippedDup ? `${skippedDup} duplicate(s) skipped — no double entry.` : ""}
+      ${plan.merged.length ? `${plan.merged.length} duplicate row(s) merged.` : ""}</span></div>
+    ${failures.length ? `<div class="banner" style="margin-top:12px">${ICONS.alert}<span><b>${failures.length} row(s) failed</b>
+      <ul style="margin:6px 0 0;padding-left:18px">${failures.map(f => `<li>${esc(f)}</li>`).join("")}</ul></span></div>` : ""}
+    <button class="btn primary block" style="margin-top:14px" onclick="go('vendors')">View Vendors</button>`;
+  toast(failures.length ? "Bulk import finished with some failures — see report." : "Bulk import completed successfully.", !!failures.length);
+}
+
 
 /* ================= Init ================= */
 (async function init(){
