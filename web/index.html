@@ -20,7 +20,8 @@
   --shadow:0 18px 40px rgba(0,0,0,.45);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;overflow-x:hidden}
+img,svg{max-width:100%}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   background:
@@ -30,71 +31,92 @@ body{
   background-attachment:fixed;
   color:var(--text); min-height:100vh;
 }
-#wrap{max-width:880px;margin:0 auto;padding:0 16px 110px}
+#wrap{max-width:880px;margin:0 auto;padding:0 calc(16px + env(safe-area-inset-right,0px)) calc(128px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
 header.top{
-  position:sticky;top:0;z-index:40;margin:0 -16px;padding:14px 16px 10px;
-  background:linear-gradient(180deg,rgba(6,29,22,.94),rgba(6,29,22,.78));
+  position:sticky;top:0;z-index:40;margin:0 -16px;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) calc(16px + env(safe-area-inset-right,0px)) 12px calc(16px + env(safe-area-inset-left,0px));
+  background:linear-gradient(180deg,rgba(6,29,22,.98),rgba(6,29,22,.94));
   backdrop-filter:blur(14px);border-bottom:1px solid var(--line);
-  display:flex;align-items:center;gap:12px;
+  display:flex;align-items:center;gap:11px;
+}
+.brand{flex:1 1 auto;min-width:0}
+@media(max-width:420px){
+  .logo{width:38px;height:38px;flex-basis:38px;border-radius:11px}
+  .logo svg{width:23px;height:23px}
+  .brand h1{font-size:16.5px}
+  .brand p{font-size:9px;letter-spacing:1.1px}
+  .chip{padding:5px 9px;font-size:11px}
+  header.top{gap:9px}
 }
 .logo{width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:grid;place-items:center;
   background:linear-gradient(145deg,#0e4d33,#07271b);border:1px solid var(--line);
   box-shadow:0 8px 20px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.15)}
 .logo svg{width:26px;height:26px}
-.brand h1{font-size:19px;margin:0;letter-spacing:.3px}
+.brand h1{font-size:19px;margin:0;letter-spacing:.3px;white-space:nowrap;line-height:1.15}
 .brand h1 span{color:var(--neon)}
-.brand p{margin:1px 0 0;font-size:11px;color:var(--muted);letter-spacing:1.6px;text-transform:uppercase}
-.top .spacer{flex:1}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
+.brand p{margin:2px 0 0;font-size:10.5px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap}
+.chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
   background:var(--panel2);border:1px solid var(--line);font-size:12px;color:var(--mint);white-space:nowrap}
 .chip.gold{color:var(--gold);border-color:rgba(255,201,77,.35)}
-.hero{position:relative;overflow:hidden;border-radius:24px;margin:18px 0 16px;padding:26px 22px;
+.hero{position:relative;overflow:hidden;border-radius:24px;margin:16px 0 14px;padding:24px 20px;
   background:linear-gradient(150deg,rgba(45,255,143,.14),rgba(255,255,255,.04) 45%,rgba(255,201,77,.10));
   border:1px solid var(--line);box-shadow:var(--shadow)}
 .hero::before,.hero::after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(125,255,196,.25);pointer-events:none}
 .hero::before{width:340px;height:340px;right:-130px;top:-170px;transform:rotateX(62deg)}
 .hero::after{width:240px;height:240px;right:-70px;top:-110px;transform:rotateX(62deg);border-color:rgba(255,201,77,.3)}
-.hero h2{margin:0 0 8px;font-size:27px;line-height:1.2;max-width:520px}
+.hero h2{margin:0 0 8px;font-size:clamp(22px,6vw,27px);line-height:1.22;max-width:520px;position:relative;z-index:1}
+.hero p{position:relative;z-index:1}
 .hero h2 em{font-style:normal;color:var(--neon)}
 .hero p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.55;max-width:540px}
 .hero .cta{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 18px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 10px;text-align:center;backdrop-filter:blur(8px)}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 6px;text-align:center;backdrop-filter:blur(8px);min-width:0}
 .stat b{display:block;font-size:21px;color:var(--neon)}
 .stat span{font-size:11.5px;color:var(--muted);letter-spacing:.4px}
 h3.sec{margin:22px 2px 12px;font-size:16.5px;display:flex;align-items:center;gap:8px}
 h3.sec .bar{width:4px;height:18px;border-radius:2px;background:linear-gradient(180deg,var(--neon),var(--gold))}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;
   backdrop-filter:blur(8px);box-shadow:0 10px 24px rgba(0,0,0,.28)}
 .cat{cursor:pointer;transition:transform .15s,border-color .15s;text-align:left;color:var(--text);font:inherit;width:100%}
 .cat:hover{transform:translateY(-3px);border-color:rgba(125,255,196,.45)}
-.cat .ic{font-size:27px;line-height:1}
-.cat h4{margin:10px 0 5px;font-size:15px;line-height:1.3}
+.cat .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:var(--mint);
+  background:linear-gradient(145deg,rgba(45,255,143,.16),rgba(255,201,77,.08));border:1px solid var(--line)}
+.cat .ic svg{width:24px;height:24px}
+.hero .ic svg{width:30px;height:30px}
+.inline-ic{display:inline-flex;vertical-align:-3px;color:var(--mint)}
+.inline-ic svg{width:16px;height:16px}
+.kv .k .inline-ic{margin-right:6px;color:var(--gold)}
+.cat h4{margin:11px 0 5px;font-size:15px;line-height:1.3;overflow-wrap:break-word}
 .cat .meta{font-size:12.5px;color:var(--muted)}
 .cat .meta b{color:var(--mint)}
 .stars{color:var(--gold);letter-spacing:1px;font-size:13px}
 .stars .off{color:rgba(255,255,255,.22)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);
-  background:var(--panel2);color:var(--text);border-radius:14px;padding:12px 18px;font-size:14.5px;
+  background:var(--panel2);color:var(--text);border-radius:14px;padding:12px 18px;min-height:48px;font-size:14.5px;
   font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit;transition:transform .12s,filter .12s}
 .btn:active{transform:scale(.98)}
 .btn.primary{background:linear-gradient(145deg,#35f79b,#12b866);color:#04240f;border-color:transparent;
   box-shadow:0 10px 24px rgba(45,255,143,.28)}
 .btn.gold{background:linear-gradient(145deg,#ffd97a,#f0a92e);color:#33200a;border-color:transparent}
 .btn.danger{background:rgba(255,107,107,.13);color:#ffb3b3;border-color:rgba(255,107,107,.4)}
-.btn.small{padding:8px 13px;font-size:13px;border-radius:11px}
+.btn.small{padding:9px 14px;min-height:44px;font-size:13px;border-radius:12px}
+.btn svg{width:17px;height:17px;flex:0 0 auto}
 .btn.block{width:100%}
 .btn[disabled]{opacity:.55;pointer-events:none}
 .searchbar{display:flex;gap:9px;margin:14px 0}
-.searchbar .box{flex:1;display:flex;align-items:center;gap:9px;background:var(--panel);
-  border:1px solid var(--line);border-radius:14px;padding:0 14px}
-.searchbar input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:15px;padding:13px 0;font-family:inherit}
+.searchbar .box{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.28);
+  border:1px solid var(--line);border-radius:999px;padding:0 16px;min-height:50px;transition:border-color .15s,box-shadow .15s}
+.searchbar .box:focus-within{border-color:rgba(125,255,196,.65);box-shadow:0 0 0 3px rgba(45,255,143,.14)}
+.searchbar .box>svg{flex:0 0 auto}
+.searchbar input[type=text]{flex:1;min-width:0;width:auto;background:transparent;border:none;outline:none;
+  color:var(--text);font-size:15px;padding:13px 0;font-family:inherit;box-shadow:none;border-radius:0}
 .searchbar input::placeholder{color:var(--dim)}
 select,input[type=text],input[type=email],input[type=password],input[type=tel],input[type=url],textarea{
   width:100%;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;color:var(--text);
-  padding:12px 13px;font-size:15px;font-family:inherit;outline:none}
-select:focus,input:focus,textarea:focus{border-color:rgba(125,255,196,.6)}
+  padding:12px 13px;min-height:48px;font-size:15px;font-family:inherit;outline:none}
+select:focus,input:focus,textarea:focus{border-color:rgba(125,255,196,.6);box-shadow:0 0 0 3px rgba(45,255,143,.12)}
+.searchbar input:focus{box-shadow:none}
 select option{background:#0a2a1f}
 label.f{display:block;margin:0 0 13px;font-size:13px;color:var(--muted);font-weight:600}
 label.f>span{display:block;margin-bottom:6px}
@@ -115,12 +137,14 @@ label.f .req{color:var(--gold)}
 .badge.gold{background:rgba(255,201,77,.14);color:var(--gold);border-color:rgba(255,201,77,.35)}
 .badge.grey{background:rgba(255,255,255,.08);color:var(--muted);border-color:var(--line)}
 .badge.red{background:rgba(255,107,107,.13);color:#ffb3b3;border-color:rgba(255,107,107,.35)}
-.iconbtn{width:38px;height:38px;flex:0 0 38px;border-radius:12px;border:1px solid var(--line);
+.iconbtn{width:44px;height:44px;flex:0 0 44px;border-radius:12px;border:1px solid var(--line);
   background:var(--panel2);color:var(--muted);display:grid;place-items:center;cursor:pointer}
 .iconbtn.on{color:var(--gold);border-color:rgba(255,201,77,.5)}
 .iconbtn svg{width:19px;height:19px}
 .empty{text-align:center;padding:38px 20px;color:var(--muted)}
-.empty .big{font-size:40px;margin-bottom:10px}
+.empty .big{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;display:grid;place-items:center;color:var(--mint);
+  background:linear-gradient(145deg,rgba(45,255,143,.14),rgba(255,201,77,.07));border:1px solid var(--line)}
+.empty .big svg{width:30px;height:30px}
 .empty h4{margin:0 0 6px;color:var(--text);font-size:16.5px}
 .empty p{margin:0 0 16px;font-size:13.5px;line-height:1.55}
 .loading{text-align:center;padding:44px 0;color:var(--muted);font-size:14px}
@@ -128,11 +152,12 @@ label.f .req{color:var(--gold)}
   border:3px solid rgba(125,255,196,.2);border-top-color:var(--neon);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:50;
-  background:rgba(5,24,18,.92);backdrop-filter:blur(16px);border-top:1px solid var(--line);
-  padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
-nav.bottom .inner{max-width:880px;margin:0 auto;display:flex;justify-content:space-around}
-nav.bottom button{background:none;border:none;color:var(--dim);font-family:inherit;font-size:11px;font-weight:600;
-  display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 12px;border-radius:13px;cursor:pointer;min-width:62px}
+  background:rgba(5,24,18,.95);backdrop-filter:blur(16px);border-top:1px solid var(--line);
+  padding:7px calc(10px + env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px))}
+nav.bottom .inner{max-width:880px;margin:0 auto;display:flex;gap:4px}
+nav.bottom button{flex:1 1 0;min-width:0;background:none;border:none;color:var(--dim);font-family:inherit;font-size:11px;font-weight:600;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 4px;min-height:56px;border-radius:14px;cursor:pointer}
+nav.bottom button span{white-space:nowrap}
 nav.bottom button svg{width:22px;height:22px}
 nav.bottom button.on{color:var(--neon);background:rgba(45,255,143,.1)}
 nav.bottom button.add{color:#04240f}
@@ -141,8 +166,9 @@ nav.bottom button.add .plus{width:44px;height:44px;margin-top:-20px;border-radiu
 nav.bottom button.add .plus svg{width:24px;height:24px}
 nav.bottom button.add span{color:var(--mint)}
 .credit{text-align:center;color:var(--dim);font-size:12px;margin:30px 0 4px;letter-spacing:.4px}
+.credit .ver{display:block;margin-top:4px;font-size:11px;color:var(--dim)}
 .credit b{color:var(--muted)}
-.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);z-index:90;
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(16px);z-index:90;
   background:#0d3a28;border:1px solid rgba(125,255,196,.45);color:var(--text);padding:12px 18px;border-radius:14px;
   font-size:14px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -158,7 +184,7 @@ nav.bottom button.add span{color:var(--mint)}
 .sheet h3{margin:0 0 4px;font-size:19px}
 .sheet .sub{color:var(--muted);font-size:13.5px;margin:0 0 18px;line-height:1.5}
 .ratepick{display:flex;gap:6px;font-size:34px;margin:4px 0 14px}
-.ratepick button{background:none;border:none;cursor:pointer;color:rgba(255,255,255,.2);padding:2px;font-size:34px;line-height:1}
+.ratepick button{background:none;border:none;cursor:pointer;color:rgba(255,255,255,.2);padding:2px;min-width:44px;min-height:48px;font-size:34px;line-height:1}
 .ratepick button.on{color:var(--gold)}
 .dist{margin:6px 0 4px}
 .dist .drow{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);margin:5px 0}
@@ -173,7 +199,7 @@ nav.bottom button.add span{color:var(--mint)}
 .contact .info b{display:block;font-size:15px}
 .contact .info span{font-size:12.5px;color:var(--muted);word-break:break-all}
 .actbtns{display:flex;gap:8px}
-.actbtns a{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;text-decoration:none;
+.actbtns a{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;text-decoration:none;
   background:rgba(45,255,143,.12);border:1px solid rgba(45,255,143,.35);color:var(--neon)}
 .actbtns a.wa{background:rgba(37,211,102,.14);color:#4be38a}
 .actbtns a.mail{background:rgba(255,201,77,.12);border-color:rgba(255,201,77,.35);color:var(--gold)}
@@ -190,15 +216,15 @@ nav.bottom button.add span{color:var(--mint)}
 .review p{margin:4px 0 0;font-size:14px;line-height:1.55;color:#d9f5e6}
 .small{font-size:12.5px;color:var(--muted)}
 .backbtn{display:inline-flex;align-items:center;gap:6px;background:none;border:none;color:var(--mint);
-  font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:14px 0 2px}
+  font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:12px 8px 8px 0;min-height:44px}
 .tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
 .tabs button{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;
-  padding:9px 16px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+  padding:10px 16px;min-height:44px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
 .tabs button.on{background:linear-gradient(145deg,#35f79b,#12b866);color:#04240f;border-color:transparent}
 .dynrow{border:1px dashed rgba(140,255,200,.3);border-radius:15px;padding:14px;margin-bottom:12px;background:rgba(0,0,0,.16)}
 .dynrow .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .dynrow .head b{font-size:13.5px;color:var(--mint)}
-.remove{background:none;border:none;color:#ffb3b3;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.remove{background:none;border:none;color:#ffb3b3;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;min-height:44px;padding:8px 6px}
 .cardimg{width:100%;border-radius:15px;border:1px solid var(--line);display:block}
 .banner{display:flex;gap:11px;align-items:center;border-radius:15px;padding:13px 15px;margin:14px 0;font-size:13.5px;line-height:1.5;
   background:rgba(255,201,77,.1);border:1px solid rgba(255,201,77,.35);color:#ffe9b8}
@@ -206,11 +232,13 @@ nav.bottom button.add span{color:var(--mint)}
 .menurow{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:none;border:none;color:var(--text);
   font-family:inherit;font-size:15px;font-weight:600;padding:15px 2px;border-bottom:1px dashed rgba(140,255,200,.13);cursor:pointer}
 .menurow:last-child{border-bottom:none}
-.menurow .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line);color:var(--mint)}
+.menurow .ic{width:40px;height:40px;flex:0 0 40px;border-radius:12px;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line);color:var(--mint)}
 .menurow .ic svg{width:19px;height:19px}
 .menurow .sub{display:block;font-size:12.5px;color:var(--muted);font-weight:400;margin-top:2px}
 .menurow .chev{margin-left:auto;color:var(--dim)}
-select.inline{width:auto;padding:8px 10px;font-size:13px;border-radius:10px}
+select.inline{width:auto;padding:9px 10px;min-height:44px;font-size:13px;border-radius:10px}
+.banner svg{width:18px;height:18px;flex:0 0 auto;color:var(--gold)}
+.banner.info svg{color:var(--mint)}
 </style>
 </head>
 <body>
@@ -220,11 +248,10 @@ select.inline{width:auto;padding:8px 10px;font-size:13px;border-radius:10px}
       <svg viewBox="0 0 24 24" fill="none"><path d="M12 21c-4.5-2.6-8-6.2-8-11V5.2C4 4.5 4.5 4 5.2 4H7c.6 0 1.1.4 1.3 1l.9 3c.1.5-.1 1-.5 1.3L7.4 10.6c.8 1.7 2.2 3.1 3.9 3.9l1.3-1.3c.3-.4.8-.6 1.3-.5l3 .9c.6.2 1 .7 1 1.3v1.8c0 .7-.5 1.2-1.2 1.2H12Z" fill="#2dff8f" opacity=".9"/><path d="M15.5 3.5c2 .3 3.6 1.9 4 4-2-.3-3.6-1.9-4-4Z" fill="#ffc94d"/><path d="M15.5 3.5c.2 1.6 1 3 2.4 3.8" stroke="#ffc94d" stroke-width="1.2" stroke-linecap="round"/></svg>
     </div>
     <div class="brand"><h1>Vendor<span>Connect</span></h1><p>Find • Compare • Trust</p></div>
-    <div class="spacer"></div>
     <span class="chip" id="roleChip">Guest</span>
   </header>
   <main id="app"></main>
-  <div class="credit">Developed By <b>Akash Rahman</b></div>
+  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 1.1</span></div>
 </div>
 <nav class="bottom"><div class="inner" id="bottomNav"></div></nav>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -234,8 +261,8 @@ select.inline{width:auto;padding:8px 10px;font-size:13px;border-radius:10px}
 /* ================= Config ================= */
 const SUPABASE_URL = "https://cdarzlhegnhmogilhmhk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sqoA9AXO5dkA_FNgo_kMgg_aASmESe7";
-const APP_VERSION_CODE = 1;
-const APP_VERSION_NAME = "1.0.0";
+const APP_VERSION_CODE = 2;
+const APP_VERSION_NAME = "1.1";
 const LS_SESSION = "vc_session_v1";
 
 /* ================= State ================= */
@@ -395,7 +422,42 @@ const ICONS = {
   wa:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg>',
   mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>',
   chev:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg>',
-  back:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>'
+  back:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>',
+  box:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 7.2v9.6L12 21l-8-4.2V7.2z"/><path d="M4.2 7.3 12 11.4l7.8-4.1"/><path d="M12 11.4V21"/><path d="m8 5.1 8 4.2"/></svg>',
+  pencil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16.8 4.2a2.1 2.1 0 0 1 3 3L8.5 18.5 4 20l1.5-4.5z"/><path d="m14.5 6.5 3 3"/></svg>',
+  laptop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="11" rx="1.8"/><path d="M3 19.5h18l-1.6-3H4.6z"/></svg>',
+  truck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6h12v10h-12z"/><path d="M14.5 10h3.6l3.4 3.4V16h-7"/><circle cx="6.5" cy="18" r="1.9"/><circle cx="17.5" cy="18" r="1.9"/><path d="M8.4 18h7.2"/></svg>',
+  printer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M7 13.5h10v7H7z"/><path d="M9.5 17.5h5"/></svg>',
+  hardhat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16.5a7 7 0 0 1 5-6.7V6.5a2 2 0 0 1 4 0v3.3a7 7 0 0 1 5 6.7"/><path d="M3 16.5h18V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>',
+  utensils:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7"/><path d="M4.5 3v4a2.5 2.5 0 0 0 5 0V3"/><path d="M7 10v11"/><path d="M17.5 3c-1.8 1.8-2.5 4.5-2.5 7 0 1.7 1 2.5 2.5 2.5V21"/><path d="M17.5 3v9.5"/></svg>',
+  calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17"/><path d="M8 3v4M16 3v4"/><path d="m9.5 15.5 2 2 3.5-3.5"/></svg>',
+  folder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>',
+  building:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16"/><path d="M16 10h2.5A1.5 1.5 0 0 1 20 11.5V21"/><path d="M3 21h18"/><path d="M8.5 7h2M8.5 11h2M8.5 15h2M12.5 7h.01M12.5 11h.01"/></svg>',
+  star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.8l-5.3 2.8 1.1-5.8L3.5 9.7l5.9-.8z"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.2" r="1.3" fill="currentColor" stroke="none"/></svg>',
+  checkCircle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.2 12.4 2.6 2.6 5-5.4"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+  ban:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 5.8l12.4 12.4"/></svg>',
+  alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.2"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>',
+  inbox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 13.5 6 5h12l2.5 8.5V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 13.5h5l1.2 2h4.6l1.2-2h5"/></svg>',
+  download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4.5 20h15"/></svg>',
+  camera:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h2.5l1.8-2.5h7.4L17.5 8H20a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.4"/></svg>',
+  idcard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8" cy="11" r="2"/><path d="M5.2 16.5c.6-1.4 1.6-2 2.8-2s2.2.6 2.8 2"/><path d="M14.5 9.5h4M14.5 13h4"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16.8 4.2a2.1 2.1 0 0 1 3 3L8.5 18.5 4 20l1.5-4.5z"/><path d="m14.5 6.5 3 3"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16"/><path d="M9.5 6V4h5v2"/><path d="M6.5 6.5l1 13a1 1 0 0 0 1 .9h7a1 1 0 0 0 1-.9l1-13"/><path d="M10 10.5v6M14 10.5v6"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.4-6.5-10.3a6.5 6.5 0 0 1 13 0C18.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg>',
+  globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.6 3.6 9S14.4 18.5 12 21c-2.4-2.5-3.6-5.6-3.6-9S9.6 5.5 12 3z"/></svg>',
+  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 20c1.1-3 3.4-4.5 6.2-4.5s5.1 1.5 6.2 4.5"/><path d="M15.8 5.4a3.4 3.4 0 0 1 0 6.2"/><path d="M17.6 15.7c1.7.6 3 1.9 3.6 4.3"/></svg>',
+  refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 3.5V8h-4.5"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg>',
+  cross:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  leaf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19C5 11 10 5.5 20 4.5c-.5 10-5.5 15-13.5 15"/><path d="M5 19c2-5 5.5-8.5 10-10.5"/></svg>',
+  shirt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 4 3.5 7.5 6 11l2-1.2V20h8V9.8l2 1.2 2.5-3.5L15.5 4a3.5 3.5 0 0 1-7 0z"/></svg>',
+  pulse:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 11 2.5-5H21"/></svg>',
+  sparkle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 9l5.7 3-5.7 3L12 20.5 10.2 15 4.5 12l5.7-3z"/></svg>',
+  chair:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v8"/><path d="M7 12h10v3H7z"/><path d="M7 15v5M17 15v5"/><path d="M7 8h6a4 4 0 0 1 4 4"/></svg>',
+  plug:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5"/><path d="M6.5 8h11v2.5a5.5 5.5 0 0 1-11 0z"/><path d="M12 16v5"/></svg>'
+
 };
 function renderNav(){
   $("#roleChip").textContent = roleLabel();
@@ -446,7 +508,7 @@ function confirmSheet(title, body, okLabel, onOk, danger){
   $("#confirmOk").onclick = async () => { closeSheet(); await onOk(); };
 }
 function errBox(e){
-  return `<div class="card empty"><div class="big">⚠️</div><h4>Something went wrong</h4>
+  return `<div class="card empty"><div class="big">${ICONS.alert}</div><h4>Something went wrong</h4>
     <p>${esc(e.message || e)}</p><button class="btn primary" onclick="go('home')">Go to Home</button></div>`;
 }
 
@@ -460,7 +522,26 @@ async function loadCategories(){
   return categories;
 }
 const catName = id => { const c = categories.find(c => c.id === id); return c ? c.name : ""; };
-const catIcon = id => { const c = categories.find(c => c.id === id); return c && c.icon ? c.icon : "🏢"; };
+function catSvg(name){
+  const n = String(name || "").toLowerCase();
+  if (/packag|carton|box/.test(n)) return ICONS.box;
+  if (/stationery|paper|pen|office|book/.test(n)) return ICONS.pencil;
+  if (/\bit\b|tech|computer|software|electronic|digital/.test(n)) return ICONS.laptop;
+  if (/transport|logistic|delivery|courier|vehicle|freight/.test(n)) return ICONS.truck;
+  if (/print|brand|design|media|advertis/.test(n)) return ICONS.printer;
+  if (/construct|building material|civil|engineering|real estate/.test(n)) return ICONS.hardhat;
+  if (/food|beverage|restaurant|cater|grocery/.test(n)) return ICONS.utensils;
+  if (/event|wedding|party/.test(n)) return ICONS.calendar;
+  if (/health|medical|pharma|hospital|lab/.test(n)) return ICONS.pulse;
+  if (/cloth|garment|textile|fashion|apparel/.test(n)) return ICONS.shirt;
+  if (/agricultur|farm|seed|fertili/.test(n)) return ICONS.leaf;
+  if (/electric|power|solar/.test(n)) return ICONS.plug;
+  if (/furniture|interior/.test(n)) return ICONS.chair;
+  if (/clean|hygiene/.test(n)) return ICONS.sparkle;
+  if (/security|guard/.test(n)) return ICONS.shield;
+  return ICONS.building;
+}
+const catIcon = id => catSvg(catName(id));
 
 /* ================= Guest / Home ================= */
 async function viewHome(){
@@ -501,7 +582,7 @@ async function viewHome(){
         <input id="catSearch" type="text" placeholder="Search categories…" oninput="filterCats(this.value)">
       </div></div>
       <div class="grid" id="catGrid">${categories.map(catCard).join("") ||
-        `<div class="card empty" style="grid-column:1/-1"><div class="big">🗂️</div><h4>No categories yet</h4><p>Categories will appear here soon.</p></div>`}
+        `<div class="card empty" style="grid-column:1/-1"><div class="big">${ICONS.folder}</div><h4>No categories yet</h4><p>Categories will appear here soon.</p></div>`}
       </div>`;
     checkUpdate();
   } catch(e){ app.innerHTML = errBox(e); }
@@ -509,7 +590,7 @@ async function viewHome(){
 function catCard(c){
   const count = c.vendor_count;
   return `<button class="card cat" data-name="${esc(c.name.toLowerCase())}" onclick="openCategory('${c.id}')">
-    <div class="ic">${esc(c.icon || "🏢")}</div>
+    <div class="ic">${catSvg(c.name)}</div>
     <h4>${esc(c.name)}</h4>
     <div class="meta">${count === undefined ? "" :
       `<b>${count}</b> vendor${count===1?"":"s"}` +
@@ -534,8 +615,8 @@ async function viewCategories(){
       <div class="searchbar"><div class="box">${ICONS.search}
         <input type="text" placeholder="Search categories…" oninput="filterCats(this.value)"></div></div>
       <div class="grid" id="catGrid">${categories.map(catCard).join("") ||
-        `<div class="card empty" style="grid-column:1/-1"><div class="big">🗂️</div><h4>No categories yet</h4></div>`}</div>
-      ${!isApproved() ? `<div class="banner info">🔒 Vendor names and contact details are visible to approved members only.
+        `<div class="card empty" style="grid-column:1/-1"><div class="big">${ICONS.folder}</div><h4>No categories yet</h4></div>`}</div>
+      ${!isApproved() ? `<div class="banner info">${ICONS.lock}<span>Vendor names and contact details are visible to approved members only.</span>
         ${session ? `<button class="btn small primary" style="margin-left:auto" onclick="go('profile')">My Status</button>`
                   : `<button class="btn small primary" style="margin-left:auto" onclick="go('login')">Login</button>`}</div>` : ""}`;
   } catch(e){ app.innerHTML = errBox(e); }
@@ -557,18 +638,18 @@ async function viewGuestCategory(id){
     app.innerHTML = `
       ${backBtn}
       <section class="hero" style="padding:22px">
-        <div style="font-size:34px">${esc(c.icon || "🏢")}</div>
+        <div class="ic" style="width:54px;height:54px;border-radius:16px;display:grid;place-items:center;color:var(--mint);background:linear-gradient(145deg,rgba(45,255,143,.16),rgba(255,201,77,.08));border:1px solid var(--line);position:relative;z-index:1"><span style="display:grid;place-items:center;width:30px;height:30px">${catSvg(c.name)}</span></div>
         <h2 style="font-size:23px;margin-top:8px">${esc(c.name || "Category")}</h2>
         <p>${ratings.length} vendor${ratings.length===1?"":"s"} in this category
         ${Number(c.avg_rating) > 0 ? ` · average rating <b style="color:var(--gold)">★ ${Number(c.avg_rating).toFixed(1)}</b>` : ""}</p>
       </section>
       ${ratings.length === 0 ? `
-        <div class="card empty"><div class="big">🏢</div><h4>No vendors yet</h4>
+        <div class="card empty"><div class="big">${ICONS.building}</div><h4>No vendors yet</h4>
         <p>No vendor has been added in this category yet. Approved members can add the first one.</p>
         <button class="btn primary" onclick="go('request')">Request Access</button></div>` : `
       <h3 class="sec"><span class="bar"></span>Vendor Ratings</h3>
       <div class="card"><div class="vlist" style="gap:0">
-        ${ratings.map(r => `<div class="kv"><span class="k">🏢 ${esc(r.anonymous_label)}</span>
+        ${ratings.map(r => `<div class="kv"><span class="k"><span class="inline-ic">${ICONS.building}</span>${esc(r.anonymous_label)}</span>
           <span class="v">${Number(r.rating_avg) > 0
             ? `${stars(r.rating_avg)} ${Number(r.rating_avg).toFixed(1)} <span class="small">(${r.review_count} review${r.review_count===1?"":"s"})</span>`
             : `<span class="small">No reviews yet</span>`}</span></div>`).join("")}
@@ -589,7 +670,7 @@ async function viewGuestCategory(id){
           <span style="margin-left:auto">${stars(r.rating)}</span></div>
           ${r.review_text ? `<p>${esc(r.review_text)}</p>` : ""}
         </div>`).join("")}</div>` : `
-      <div class="card empty" style="margin-top:14px"><div class="big">⭐</div><h4>No reviews yet</h4>
+      <div class="card empty" style="margin-top:14px"><div class="big">${ICONS.star}</div><h4>No reviews yet</h4>
         <p>Ratings will appear here once members review these vendors.</p></div>`}`}
       <div class="banner" style="margin-top:18px">Want full vendor profiles, products and contact details?
         <span style="margin-left:auto;display:flex;gap:8px">
@@ -602,7 +683,7 @@ async function checkUpdate(){
     const rows = await rest("app_releases","select=*&is_latest=eq.true&order=version_code.desc&limit=1");
     const el = $("#updateBanner");
     if (el && rows && rows[0] && rows[0].version_code > APP_VERSION_CODE){
-      el.innerHTML = `<div class="banner">⬆️ A new version (${esc(rows[0].version_name)}) is available.
+      el.innerHTML = `<div class="banner">${ICONS.download}<span>A new version (${esc(rows[0].version_name)}) is available.</span>
         ${rows[0].apk_url ? `<a class="btn small gold" style="margin-left:auto" href="${esc(rows[0].apk_url)}">Download</a>` : ""}</div>`;
     }
   } catch(e){}
@@ -610,7 +691,7 @@ async function checkUpdate(){
 /* ================= Auth views ================= */
 function authHero(title, sub){
   return `<section class="hero" style="text-align:center;padding:30px 22px">
-    <div style="font-size:42px">🤝</div>
+    <div style="width:64px;height:64px;margin:0 auto;border-radius:20px;display:grid;place-items:center;color:var(--mint);background:linear-gradient(145deg,rgba(45,255,143,.16),rgba(255,201,77,.08));border:1px solid var(--line);position:relative;z-index:1"><span style="display:grid;place-items:center;width:32px;height:32px">${ICONS.users}</span></div>
     <h2 style="margin:10px auto 6px">${title}</h2><p style="margin:0 auto">${sub}</p></section>`;
 }
 function viewLogin(){
@@ -671,7 +752,7 @@ function viewSignup(){
       renderNav();
       if (r === "session"){ toast("Account created! Waiting for Super Admin approval."); go("profile"); }
       else {
-        app.innerHTML = `<div class="card empty" style="margin-top:22px"><div class="big">📧</div>
+        app.innerHTML = `<div class="card empty" style="margin-top:22px"><div class="big">${ICONS.mail}</div>
           <h4>Confirm your email</h4>
           <p>We sent a confirmation link to your email. Please click it, then log in.
           After that, the Super Admin will approve your access.</p>
@@ -712,7 +793,7 @@ function viewRequest(){
         company: $("#rqCompany").value.trim() || null,
         reason: $("#rqReason").value.trim() || null
       }, null, "return=minimal");
-      app.innerHTML = `<div class="card empty" style="margin-top:22px"><div class="big">✅</div>
+      app.innerHTML = `<div class="card empty" style="margin-top:22px"><div class="big">${ICONS.checkCircle}</div>
         <h4>Request submitted</h4>
         <p>Thank you! The Super Admin will review your request.
         ${session ? "" : "If you have not created an account yet, please sign up with the same email so approval can be applied to your account."}</p>
@@ -726,7 +807,7 @@ function viewWaiting(){
   const inactive = profile && !profile.is_active;
   app.innerHTML = `
     <div class="card empty" style="margin-top:26px">
-      <div class="big">${rejected || inactive ? "🚫" : "⏳"}</div>
+      <div class="big">${rejected || inactive ? ICONS.ban : ICONS.clock}</div>
       <h4>${inactive ? "Account deactivated" : rejected ? "Access not approved" : "Waiting for approval"}</h4>
       <p>${inactive
         ? "Your account has been deactivated by the Super Admin. Please contact the administrator."
@@ -734,7 +815,7 @@ function viewWaiting(){
         ? "Your access request was not approved. If you believe this is a mistake, please submit a new request with more details."
         : "Your account is created. The Super Admin needs to approve your access before you can view vendor profiles. Meanwhile, you can browse categories as a guest."}</p>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-        <button class="btn" onclick="refreshProfile()">↻ Check Again</button>
+        <button class="btn" onclick="refreshProfile()">${ICONS.refresh} Check Again</button>
         ${rejected ? `<button class="btn gold" onclick="go('request')">Request Again</button>` : ""}
         <button class="btn primary" onclick="go('categories')">Browse Categories</button>
       </div>
@@ -785,9 +866,9 @@ function viewProfile(){
 function viewWaitingInto(){
   const box = $("#waitingBox"); if (!box) return;
   const rejected = profile && profile.role === "rejected";
-  box.innerHTML = `<div class="banner">${rejected ? "🚫" : "⏳"} ${
+  box.innerHTML = `<div class="banner">${rejected ? ICONS.ban : ICONS.clock}<span>${
     rejected ? "Your access was not approved. You can submit a new request below."
-             : "Your account is waiting for Super Admin approval. Vendor profiles unlock after approval."}
+             : "Your account is waiting for Super Admin approval. Vendor profiles unlock after approval."}</span>
     ${rejected ? `<button class="btn small gold" style="margin-left:auto" onclick="go('request')">Request Again</button>` : ""}</div>`;
 }
 function editMyProfile(){
@@ -830,7 +911,7 @@ async function viewVendors(categoryId){
       <div class="row2" style="margin-bottom:14px">
         <select id="vCat" onchange="vendorFilter.category=this.value;renderVendorList()">
           <option value="">All Categories</option>
-          ${categories.map(c => `<option value="${c.id}" ${vendorFilter.category===c.id?"selected":""}>${esc(c.icon||"")} ${esc(c.name)}</option>`).join("")}
+          ${categories.map(c => `<option value="${c.id}" ${vendorFilter.category===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}
         </select>
         <select onchange="vendorFilter.sort=this.value;renderVendorList()">
           <option value="rating" ${vendorFilter.sort==="rating"?"selected":""}>Top Rated</option>
@@ -849,7 +930,7 @@ function vendorCard(v){
     <div class="avatar">${esc(initials(v.name))}</div>
     <div style="flex:1;min-width:0">
       <h4>${esc(v.name)} ${v.is_verified ? '<span class="badge gold">✓ Verified</span>' : ""}</h4>
-      <div class="sub">${esc(catIcon(v.category_id))} ${esc(catName(v.category_id) || "General")}
+      <div class="sub"><span class="inline-ic">${catIcon(v.category_id)}</span> ${esc(catName(v.category_id) || "General")}
         ${v.area ? " · " + esc(v.area) : ""}${v.city ? ", " + esc(v.city) : ""}
         ${v.vendor_type ? ` · <span class="badge grey">${v.vendor_type === "import" ? "Import" : "Local"}</span>` : ""}</div>
       <div style="margin-top:4px">${Number(v.rating_avg) > 0
@@ -870,7 +951,7 @@ function renderVendorList(){
   else if (vendorFilter.sort === "new") list.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
   else list.sort((a,b) => (b.rating_avg - a.rating_avg) || (b.review_count - a.review_count));
   el.innerHTML = list.length ? list.map(vendorCard).join("") : `
-    <div class="card empty"><div class="big">🏢</div>
+    <div class="card empty"><div class="big">${ICONS.building}</div>
       <h4>${(window._vendors||[]).length ? "No matching vendors" : "No vendors yet"}</h4>
       <p>${(window._vendors||[]).length ? "Try a different search or category." : "Be the first to add a vendor profile."}</p>
       <button class="btn primary" onclick="go('add')">+ Add Vendor</button></div>`;
@@ -905,7 +986,7 @@ async function viewSaved(){
     app.innerHTML = `
       <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Saved Vendors</h3>
       <div class="vlist">${vendors.length ? vendors.map(vendorCard).join("") : `
-        <div class="card empty"><div class="big">🔖</div><h4>No saved vendors</h4>
+        <div class="card empty"><div class="big">${ICONS.bookmark}</div><h4>No saved vendors</h4>
         <p>Tap the bookmark icon on any vendor to save it here for quick access.</p>
         <button class="btn primary" onclick="go('vendors')">Browse Vendors</button></div>`}</div>`;
   } catch(e){ app.innerHTML = errBox(e); }
@@ -924,7 +1005,7 @@ async function viewVendor(id){
       rest("reviews","vendor_id=eq." + id + "&select=*&order=created_at.desc")
     ]);
     const v = vs && vs[0];
-    if (!v){ app.innerHTML = `<div class="card empty" style="margin-top:22px"><div class="big">🏢</div>
+    if (!v){ app.innerHTML = `<div class="card empty" style="margin-top:22px"><div class="big">${ICONS.building}</div>
       <h4>Vendor not found</h4><p>This vendor may have been removed.</p>
       <button class="btn primary" onclick="go('vendors')">All Vendors</button></div>`; return; }
     const canEdit = isAdmin() || v.created_by === profile.id;
@@ -946,7 +1027,7 @@ async function viewVendor(id){
           <div class="avatar" style="width:64px;height:64px;flex-basis:64px;font-size:25px">${esc(initials(v.name))}</div>
           <div style="flex:1;min-width:0">
             <h2 style="font-size:22px;margin:0">${esc(v.name)}</h2>
-            <p style="margin:4px 0 8px">${esc(catIcon(v.category_id))} ${esc(catName(v.category_id) || "General")}
+            <p style="margin:4px 0 8px"><span class="inline-ic">${catIcon(v.category_id)}</span> ${esc(catName(v.category_id) || "General")}
               ${v.vendor_type ? " · " + (v.vendor_type === "import" ? "Import" : "Local") : ""}
               ${v.is_verified ? ' · <span class="badge gold">✓ Verified</span>' : ""}</p>
             <div>${Number(v.rating_avg) > 0
@@ -959,8 +1040,8 @@ async function viewVendor(id){
       </section>
 
       <div class="card">
-        ${v.address ? `<div class="kv"><span class="k">📍 Address</span><span class="v">${esc(v.address)}${v.area ? ", " + esc(v.area) : ""}${v.city ? ", " + esc(v.city) : ""}</span></div>` : ""}
-        ${v.website ? `<div class="kv"><span class="k">🌐 Website</span><span class="v"><a href="${esc(/^https?:\/\//i.test(v.website) ? v.website : "https://" + v.website)}" target="_blank" rel="noopener" style="color:var(--mint)">${esc(v.website)}</a></span></div>` : ""}
+        ${v.address ? `<div class="kv"><span class="k"><span class="inline-ic">${ICONS.pin}</span>Address</span><span class="v">${esc(v.address)}${v.area ? ", " + esc(v.area) : ""}${v.city ? ", " + esc(v.city) : ""}</span></div>` : ""}
+        ${v.website ? `<div class="kv"><span class="k"><span class="inline-ic">${ICONS.globe}</span>Website</span><span class="v"><a href="${esc(/^https?:\/\//i.test(v.website) ? v.website : "https://" + v.website)}" target="_blank" rel="noopener" style="color:var(--mint)">${esc(v.website)}</a></span></div>` : ""}
         <div class="kv"><span class="k">Added on</span><span class="v">${fmtDate(v.created_at)}</span></div>
       </div>
 
@@ -995,16 +1076,16 @@ async function viewVendor(id){
             ${(r.quality_rating || r.delivery_rating) ? `<div class="small">${r.quality_rating ? "Quality ★" + r.quality_rating : ""}${r.quality_rating && r.delivery_rating ? " · " : ""}${r.delivery_rating ? "Delivery ★" + r.delivery_rating : ""}</div>` : ""}
             ${r.review_text ? `<p>${esc(r.review_text)}</p>` : ""}
           </div>`).join("") :
-          `<div class="empty" style="padding:22px"><div class="big">⭐</div><h4>No reviews yet</h4>
+          `<div class="empty" style="padding:22px"><div class="big">${ICONS.star}</div><h4>No reviews yet</h4>
            <p>Share your experience to help other members.</p></div>`}
         <button class="btn primary block" style="margin-top:14px" onclick="reviewSheet('${v.id}', ${myReview ? myReview.rating : 0}, ${JSON.stringify(myReview ? (myReview.review_text||"") : "").replace(/"/g,"&quot;")})">
-          ${myReview ? "✏️ Edit My Review" : "⭐ Write a Review"}</button>
+          ${myReview ? ICONS.edit + " Edit My Review" : ICONS.star + " Write a Review"}</button>
       </div>
 
       ${canEdit || isAdmin() ? `
       <div style="display:flex;gap:10px;margin-top:16px">
-        ${canEdit ? `<button class="btn" style="flex:1" onclick="go('editVendor','${v.id}')">✏️ Edit Vendor</button>` : ""}
-        ${isAdmin() ? `<button class="btn danger" style="flex:1" onclick="deleteVendor('${v.id}', ${JSON.stringify(v.name).replace(/"/g,"&quot;")})">🗑 Delete Vendor</button>` : ""}
+        ${canEdit ? `<button class="btn" style="flex:1" onclick="go('editVendor','${v.id}')">${ICONS.edit} Edit Vendor</button>` : ""}
+        ${isAdmin() ? `<button class="btn danger" style="flex:1" onclick="deleteVendor('${v.id}', ${JSON.stringify(v.name).replace(/"/g,"&quot;")})">${ICONS.trash} Delete Vendor</button>` : ""}
       </div>
       ${!canEdit && isAdmin() ? "" : ""}` : ""}`;
     if (v.visiting_card_path) loadCardImage(v.visiting_card_path);
@@ -1112,11 +1193,11 @@ function renderVendorForm(){
     <h3 class="sec" style="margin-top:16px"><span class="bar"></span>${f.editId ? "Edit Vendor" : "Add New Vendor"}</h3>
 
     <div class="card" style="margin-bottom:14px">
-      <b>📇 Visiting Card Scan</b>
+      <b style="display:flex;align-items:center;gap:9px"><span class="inline-ic" style="color:var(--gold)">${ICONS.idcard}</span>Visiting Card Scan</b>
       <p class="small" style="margin:6px 0 12px">Upload or photograph a visiting card. We will try to read the text and fill the form — please check and correct everything before saving.</p>
       <input type="file" id="cardFile" accept="image/*" style="display:none">
       <div style="display:flex;gap:9px;flex-wrap:wrap">
-        <button class="btn small primary" onclick="document.getElementById('cardFile').click()">📷 Scan / Upload Card</button>
+        <button class="btn small primary" onclick="document.getElementById('cardFile').click()">${ICONS.camera} Scan / Upload Card</button>
         <span class="small" id="cardStatus" style="align-self:center">${v.visiting_card_path ? "A card image is already saved. Upload to replace it." : "No card uploaded yet."}</span>
       </div>
       <div id="ocrBox"></div>
@@ -1129,7 +1210,7 @@ function renderVendorForm(){
         <label class="f"><span>Category <span class="req">*</span></span>
           <select id="vfCategory" required>
             <option value="">Select category…</option>
-            ${categories.map(c => `<option value="${c.id}" ${v.category_id===c.id?"selected":""}>${esc(c.icon||"")} ${esc(c.name)}</option>`).join("")}
+            ${categories.map(c => `<option value="${c.id}" ${v.category_id===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}
           </select></label>
         <label class="f"><span>Vendor Type</span>
           <select id="vfType">
@@ -1351,12 +1432,12 @@ async function handleCardFile(file){
     const text = (data && data.text || "").trim();
     if (!text) throw new Error("no-text");
     applyOcrText(text);
-    box.innerHTML = `<div class="banner info">✅ Card text read. Please check the filled fields below and correct anything wrong before saving.</div>
+    box.innerHTML = `<div class="banner info">${ICONS.checkCircle}<span>Card text read. Please check the filled fields below and correct anything wrong before saving.</span></div>
       <label class="f"><span>Extracted text (for reference)</span>
       <textarea rows="5" readonly>${esc(text)}</textarea></label>`;
   } catch(e){
-    box.innerHTML = `<div class="banner">⚠️ Automatic card reading is not available right now (internet or image quality).
-      No problem — the card image will still be saved with the vendor. Please type the details manually below.</div>`;
+    box.innerHTML = `<div class="banner">${ICONS.alert}<span>Automatic card reading is not available right now (internet or image quality).
+      No problem — the card image will still be saved with the vendor. Please type the details manually below.</span></div>`;
   }
 }
 function applyOcrText(text){
@@ -1429,12 +1510,12 @@ function adminRequests(requests, profiles){
         ? `Account found — current role: <b>${esc(match.role)}</b>. Approving will grant access immediately.`
         : `No account with this email yet. After approval, ask them to sign up with this exact email, then approve them in the Users tab.`}</p>
       ${r.status === "pending" ? `<div style="display:flex;gap:9px;margin-top:13px">
-        <button class="btn primary small" style="flex:1" onclick="reviewRequest('${r.id}','approved')">✓ Approve</button>
-        <button class="btn danger small" style="flex:1" onclick="reviewRequest('${r.id}','rejected')">✕ Reject</button>
+        <button class="btn primary small" style="flex:1" onclick="reviewRequest('${r.id}','approved')">${ICONS.check} Approve</button>
+        <button class="btn danger small" style="flex:1" onclick="reviewRequest('${r.id}','rejected')">${ICONS.cross} Reject</button>
       </div>` : ""}
     </div>`;
   }).join("")}</div>` : `
-    <div class="card empty"><div class="big">📥</div><h4>No access requests</h4>
+    <div class="card empty"><div class="big">${ICONS.inbox}</div><h4>No access requests</h4>
     <p>New requests from the Request Access form will appear here.</p></div>`;
 }
 async function reviewRequest(id, status){
@@ -1502,11 +1583,9 @@ function adminCategories(){
   el.innerHTML = `
     <form class="card" id="catForm" style="margin-bottom:14px">
       <b>Add New Category</b>
-      <div class="row2" style="margin-top:13px">
+      <div style="margin-top:13px">
         <label class="f"><span>Category Name <span class="req">*</span></span>
           <input type="text" id="ncName" required placeholder="e.g. Electrical Items"></label>
-        <label class="f"><span>Icon (emoji)</span>
-          <input type="text" id="ncIcon" placeholder="🔌" maxlength="4"></label>
       </div>
       <div class="row2">
         <label class="f"><span>Kind</span>
@@ -1519,7 +1598,7 @@ function adminCategories(){
       <button class="btn primary block" type="submit" id="ncBtn">Add Category</button>
     </form>
     <div class="card" style="padding:4px 16px">
-      ${categories.map(c => `<div class="kv"><span class="k">${esc(c.icon||"🏢")} ${esc(c.name)}</span>
+      ${categories.map(c => `<div class="kv"><span class="k"><span class="inline-ic">${catSvg(c.name)}</span>${esc(c.name)}</span>
         <span class="v"><span class="badge grey">${esc(c.kind||"both")}</span>
         <button class="remove" style="margin-left:10px" onclick="deactivateCategory('${c.id}',${JSON.stringify(c.name).replace(/"/g,"&quot;")})">Deactivate</button></span></div>`).join("")}
     </div>`;
@@ -1530,7 +1609,7 @@ function adminCategories(){
       const name = $("#ncName").value.trim();
       await restWrite("POST","categories",{
         name, slug: slugify(name), kind: $("#ncKind").value,
-        icon: $("#ncIcon").value.trim() || "🏢",
+        icon: null,
         sort_order: parseInt($("#ncSort").value,10) || 99,
         created_by: profile.id
       });
@@ -1555,10 +1634,10 @@ function deactivateCategory(id, name){
 function adminBackup(){
   $("#adminBody").innerHTML = `
     <div class="card empty">
-      <div class="big">💾</div><h4>Download Backup</h4>
+      <div class="big">${ICONS.download}</div><h4>Download Backup</h4>
       <p>Download all vendors, contacts, items, categories and reviews as a JSON file.
       Keep it somewhere safe — the free database has no automatic backups.</p>
-      <button class="btn gold" id="bkBtn" onclick="downloadBackup()">⬇ Download Backup (JSON)</button>
+      <button class="btn gold" id="bkBtn" onclick="downloadBackup()">${ICONS.download} Download Backup (JSON)</button>
     </div>`;
 }
 async function downloadBackup(){
