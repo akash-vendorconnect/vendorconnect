@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VendorConnect — Find • Compare • Trust</title>
+<meta name="description" content="VendorConnect: trusted vendor profiles, products, services and reviews.">
+<meta name="theme-color" content="#061d16">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VendorConnect">
+<style>
+:root{
+  --bg:#061d16; --bg2:#0a2a1f; --panel:rgba(255,255,255,.055); --panel2:rgba(255,255,255,.09);
+  --line:rgba(140,255,200,.16); --text:#eafff3; --muted:#9fd8bb; --dim:#6fae8c;
+  --neon:#2dff8f; --mint:#7dffc4; --gold:#ffc94d; --danger:#ff6b6b; --radius:18px;
+  --shadow:0 18px 40px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(45,255,143,.16), transparent 60%),
+    radial-gradient(700px 500px at -10% 30%, rgba(255,201,77,.08), transparent 60%),
+    linear-gradient(180deg,var(--bg2),var(--bg) 320px);
+  background-attachment:fixed;
+  color:var(--text); min-height:100vh;
+}
+#wrap{max-width:880px;margin:0 auto;padding:0 16px 110px}
+header.top{
+  position:sticky;top:0;z-index:40;margin:0 -16px;padding:14px 16px 10px;
+  background:linear-gradient(180deg,rgba(6,29,22,.94),rgba(6,29,22,.78));
+  backdrop-filter:blur(14px);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;
+}
+.logo{width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#0e4d33,#07271b);border:1px solid var(--line);
+  box-shadow:0 8px 20px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.15)}
+.logo svg{width:26px;height:26px}
+.brand h1{font-size:19px;margin:0;letter-spacing:.3px}
+.brand h1 span{color:var(--neon)}
+.brand p{margin:1px 0 0;font-size:11px;color:var(--muted);letter-spacing:1.6px;text-transform:uppercase}
+.top .spacer{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
+  background:var(--panel2);border:1px solid var(--line);font-size:12px;color:var(--mint);white-space:nowrap}
+.chip.gold{color:var(--gold);border-color:rgba(255,201,77,.35)}
+.hero{position:relative;overflow:hidden;border-radius:24px;margin:18px 0 16px;padding:26px 22px;
+  background:linear-gradient(150deg,rgba(45,255,143,.14),rgba(255,255,255,.04) 45%,rgba(255,201,77,.10));
+  border:1px solid var(--line);box-shadow:var(--shadow)}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(125,255,196,.25);pointer-events:none}
+.hero::before{width:340px;height:340px;right:-130px;top:-170px;transform:rotateX(62deg)}
+.hero::after{width:240px;height:240px;right:-70px;top:-110px;transform:rotateX(62deg);border-color:rgba(255,201,77,.3)}
+.hero h2{margin:0 0 8px;font-size:27px;line-height:1.2;max-width:520px}
+.hero h2 em{font-style:normal;color:var(--neon)}
+.hero p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.55;max-width:540px}
+.hero .cta{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 18px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 10px;text-align:center;backdrop-filter:blur(8px)}
+.stat b{display:block;font-size:21px;color:var(--neon)}
+.stat span{font-size:11.5px;color:var(--muted);letter-spacing:.4px}
+h3.sec{margin:22px 2px 12px;font-size:16.5px;display:flex;align-items:center;gap:8px}
+h3.sec .bar{width:4px;height:18px;border-radius:2px;background:linear-gradient(180deg,var(--neon),var(--gold))}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;
+  backdrop-filter:blur(8px);box-shadow:0 10px 24px rgba(0,0,0,.28)}
+.cat{cursor:pointer;transition:transform .15s,border-color .15s;text-align:left;color:var(--text);font:inherit;width:100%}
+.cat:hover{transform:translateY(-3px);border-color:rgba(125,255,196,.45)}
+.cat .ic{font-size:27px;line-height:1}
+.cat h4{margin:10px 0 5px;font-size:15px;line-height:1.3}
+.cat .meta{font-size:12.5px;color:var(--muted)}
+.cat .meta b{color:var(--mint)}
+.stars{color:var(--gold);letter-spacing:1px;font-size:13px}
+.stars .off{color:rgba(255,255,255,.22)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--text);border-radius:14px;padding:12px 18px;font-size:14.5px;
+  font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit;transition:transform .12s,filter .12s}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:linear-gradient(145deg,#35f79b,#12b866);color:#04240f;border-color:transparent;
+  box-shadow:0 10px 24px rgba(45,255,143,.28)}
+.btn.gold{background:linear-gradient(145deg,#ffd97a,#f0a92e);color:#33200a;border-color:transparent}
+.btn.danger{background:rgba(255,107,107,.13);color:#ffb3b3;border-color:rgba(255,107,107,.4)}
+.btn.small{padding:8px 13px;font-size:13px;border-radius:11px}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.searchbar{display:flex;gap:9px;margin:14px 0}
+.searchbar .box{flex:1;display:flex;align-items:center;gap:9px;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:0 14px}
+.searchbar input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:15px;padding:13px 0;font-family:inherit}
+.searchbar input::placeholder{color:var(--dim)}
+select,input[type=text],input[type=email],input[type=password],input[type=tel],input[type=url],textarea{
+  width:100%;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;color:var(--text);
+  padding:12px 13px;font-size:15px;font-family:inherit;outline:none}
+select:focus,input:focus,textarea:focus{border-color:rgba(125,255,196,.6)}
+select option{background:#0a2a1f}
+label.f{display:block;margin:0 0 13px;font-size:13px;color:var(--muted);font-weight:600}
+label.f>span{display:block;margin-bottom:6px}
+label.f .req{color:var(--gold)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+@media(max-width:560px){.row2{grid-template-columns:1fr}}
+.vlist{display:flex;flex-direction:column;gap:11px}
+.vcard{display:flex;gap:13px;align-items:flex-start;cursor:pointer;text-align:left;color:var(--text);font:inherit;width:100%}
+.vcard:hover{border-color:rgba(125,255,196,.45)}
+.avatar{width:50px;height:50px;flex:0 0 50px;border-radius:15px;display:grid;place-items:center;font-size:20px;font-weight:800;
+  background:linear-gradient(145deg,#12573a,#08301f);color:var(--mint);border:1px solid var(--line)}
+.vcard h4{margin:1px 0 3px;font-size:16px}
+.vcard .sub{font-size:12.5px;color:var(--muted)}
+.vcard .desc{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.45;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.badge{display:inline-block;padding:2.5px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.3px;
+  background:rgba(45,255,143,.14);color:var(--mint);border:1px solid rgba(45,255,143,.3)}
+.badge.gold{background:rgba(255,201,77,.14);color:var(--gold);border-color:rgba(255,201,77,.35)}
+.badge.grey{background:rgba(255,255,255,.08);color:var(--muted);border-color:var(--line)}
+.badge.red{background:rgba(255,107,107,.13);color:#ffb3b3;border-color:rgba(255,107,107,.35)}
+.iconbtn{width:38px;height:38px;flex:0 0 38px;border-radius:12px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.iconbtn.on{color:var(--gold);border-color:rgba(255,201,77,.5)}
+.iconbtn svg{width:19px;height:19px}
+.empty{text-align:center;padding:38px 20px;color:var(--muted)}
+.empty .big{font-size:40px;margin-bottom:10px}
+.empty h4{margin:0 0 6px;color:var(--text);font-size:16.5px}
+.empty p{margin:0 0 16px;font-size:13.5px;line-height:1.55}
+.loading{text-align:center;padding:44px 0;color:var(--muted);font-size:14px}
+.spinner{width:36px;height:36px;margin:0 auto 14px;border-radius:50%;
+  border:3px solid rgba(125,255,196,.2);border-top-color:var(--neon);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:rgba(5,24,18,.92);backdrop-filter:blur(16px);border-top:1px solid var(--line);
+  padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+nav.bottom .inner{max-width:880px;margin:0 auto;display:flex;justify-content:space-around}
+nav.bottom button{background:none;border:none;color:var(--dim);font-family:inherit;font-size:11px;font-weight:600;
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 12px;border-radius:13px;cursor:pointer;min-width:62px}
+nav.bottom button svg{width:22px;height:22px}
+nav.bottom button.on{color:var(--neon);background:rgba(45,255,143,.1)}
+nav.bottom button.add{color:#04240f}
+nav.bottom button.add .plus{width:44px;height:44px;margin-top:-20px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(145deg,#35f79b,#12b866);box-shadow:0 10px 22px rgba(45,255,143,.4);color:#04240f}
+nav.bottom button.add .plus svg{width:24px;height:24px}
+nav.bottom button.add span{color:var(--mint)}
+.credit{text-align:center;color:var(--dim);font-size:12px;margin:30px 0 4px;letter-spacing:.4px}
+.credit b{color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);z-index:90;
+  background:#0d3a28;border:1px solid rgba(125,255,196,.45);color:var(--text);padding:12px 18px;border-radius:14px;
+  font-size:14px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{background:#3d1717;border-color:rgba(255,107,107,.5)}
+.modal{position:fixed;inset:0;z-index:80;background:rgba(2,12,8,.72);backdrop-filter:blur(5px);
+  display:none;align-items:flex-end;justify-content:center}
+.modal.open{display:flex}
+.sheet{background:linear-gradient(180deg,#0c3223,#07231a);border:1px solid var(--line);border-bottom:none;
+  border-radius:24px 24px 0 0;width:100%;max-width:880px;max-height:92vh;overflow:auto;padding:22px 20px calc(22px + env(safe-area-inset-bottom));
+  animation:up .25s ease}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:24px;border-bottom:1px solid var(--line);max-width:560px}}
+@keyframes up{from{transform:translateY(36px);opacity:.4}to{transform:none;opacity:1}}
+.sheet h3{margin:0 0 4px;font-size:19px}
+.sheet .sub{color:var(--muted);font-size:13.5px;margin:0 0 18px;line-height:1.5}
+.ratepick{display:flex;gap:6px;font-size:34px;margin:4px 0 14px}
+.ratepick button{background:none;border:none;cursor:pointer;color:rgba(255,255,255,.2);padding:2px;font-size:34px;line-height:1}
+.ratepick button.on{color:var(--gold)}
+.dist{margin:6px 0 4px}
+.dist .drow{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);margin:5px 0}
+.dist .track{flex:1;height:9px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+.dist .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--neon),var(--gold))}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px dashed rgba(140,255,200,.13);font-size:14px}
+.kv:last-child{border-bottom:none}
+.kv .k{color:var(--muted)} .kv .v{text-align:right;font-weight:600;word-break:break-word}
+.contact{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px dashed rgba(140,255,200,.13)}
+.contact:last-child{border-bottom:none}
+.contact .info{flex:1;min-width:0}
+.contact .info b{display:block;font-size:15px}
+.contact .info span{font-size:12.5px;color:var(--muted);word-break:break-all}
+.actbtns{display:flex;gap:8px}
+.actbtns a{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;text-decoration:none;
+  background:rgba(45,255,143,.12);border:1px solid rgba(45,255,143,.35);color:var(--neon)}
+.actbtns a.wa{background:rgba(37,211,102,.14);color:#4be38a}
+.actbtns a.mail{background:rgba(255,201,77,.12);border-color:rgba(255,201,77,.35);color:var(--gold)}
+.actbtns svg{width:19px;height:19px}
+.itemrow{display:flex;gap:11px;padding:11px 0;border-bottom:1px dashed rgba(140,255,200,.13);align-items:flex-start}
+.itemrow:last-child{border-bottom:none}
+.itemrow .dot{width:9px;height:9px;border-radius:50%;background:var(--neon);margin-top:6px;flex:0 0 9px;box-shadow:0 0 10px rgba(45,255,143,.8)}
+.itemrow b{font-size:14.5px}
+.itemrow .sub{font-size:12.5px;color:var(--muted);line-height:1.5}
+.review{padding:14px 0;border-bottom:1px dashed rgba(140,255,200,.13)}
+.review:last-child{border-bottom:none}
+.review .head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.review .head .avatar{width:36px;height:36px;flex-basis:36px;font-size:15px;border-radius:11px}
+.review p{margin:4px 0 0;font-size:14px;line-height:1.55;color:#d9f5e6}
+.small{font-size:12.5px;color:var(--muted)}
+.backbtn{display:inline-flex;align-items:center;gap:6px;background:none;border:none;color:var(--mint);
+  font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:14px 0 2px}
+.tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;
+  padding:9px 16px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.tabs button.on{background:linear-gradient(145deg,#35f79b,#12b866);color:#04240f;border-color:transparent}
+.dynrow{border:1px dashed rgba(140,255,200,.3);border-radius:15px;padding:14px;margin-bottom:12px;background:rgba(0,0,0,.16)}
+.dynrow .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.dynrow .head b{font-size:13.5px;color:var(--mint)}
+.remove{background:none;border:none;color:#ffb3b3;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.cardimg{width:100%;border-radius:15px;border:1px solid var(--line);display:block}
+.banner{display:flex;gap:11px;align-items:center;border-radius:15px;padding:13px 15px;margin:14px 0;font-size:13.5px;line-height:1.5;
+  background:rgba(255,201,77,.1);border:1px solid rgba(255,201,77,.35);color:#ffe9b8}
+.banner.info{background:rgba(45,255,143,.09);border-color:rgba(45,255,143,.3);color:#c9ffe1}
+.menurow{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:none;border:none;color:var(--text);
+  font-family:inherit;font-size:15px;font-weight:600;padding:15px 2px;border-bottom:1px dashed rgba(140,255,200,.13);cursor:pointer}
+.menurow:last-child{border-bottom:none}
+.menurow .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line);color:var(--mint)}
+.menurow .ic svg{width:19px;height:19px}
+.menurow .sub{display:block;font-size:12.5px;color:var(--muted);font-weight:400;margin-top:2px}
+.menurow .chev{margin-left:auto;color:var(--dim)}
+select.inline{width:auto;padding:8px 10px;font-size:13px;border-radius:10px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 21c-4.5-2.6-8-6.2-8-11V5.2C4 4.5 4.5 4 5.2 4H7c.6 0 1.1.4 1.3 1l.9 3c.1.5-.1 1-.5 1.3L7.4 10.6c.8 1.7 2.2 3.1 3.9 3.9l1.3-1.3c.3-.4.8-.6 1.3-.5l3 .9c.6.2 1 .7 1 1.3v1.8c0 .7-.5 1.2-1.2 1.2H12Z" fill="#2dff8f" opacity=".9"/><path d="M15.5 3.5c2 .3 3.6 1.9 4 4-2-.3-3.6-1.9-4-4Z" fill="#ffc94d"/><path d="M15.5 3.5c.2 1.6 1 3 2.4 3.8" stroke="#ffc94d" stroke-width="1.2" stroke-linecap="round"/></svg>
+    </div>
+    <div class="brand"><h1>Vendor<span>Connect</span></h1><p>Find • Compare • Trust</p></div>
+    <div class="spacer"></div>
+    <span class="chip" id="roleChip">Guest</span>
+  </header>
+  <main id="app"></main>
+  <div class="credit">Developed By <b>Akash Rahman</b></div>
+</div>
+<nav class="bottom"><div class="inner" id="bottomNav"></div></nav>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* ================= Config ================= */
+const SUPABASE_URL = "https://cdarzlhegnhmogilhmhk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_sqoA9AXO5dkA_FNgo_kMgg_aASmESe7";
+const APP_VERSION_CODE = 1;
+const APP_VERSION_NAME = "1.0.0";
+const LS_SESSION = "vc_session_v1";
+
+/* ================= State ================= */
+let session = null;        // {access_token, refresh_token, expires_at, user}
+let profile = null;        // profiles row
+let categories = [];       // guest_categories or categories rows
+let savedIds = new Set();
+let currentNav = "home";
+let navStack = [];
+
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const isApproved = () => profile && (profile.role === "approved" || profile.role === "super_admin") && profile.is_active;
+const isAdmin = () => profile && profile.role === "super_admin" && profile.is_active;
+const roleLabel = () => !session ? "Guest" : !profile ? "Member" :
+  profile.role === "super_admin" ? "Super Admin" :
+  profile.role === "approved" ? "Approved User" :
+  profile.role === "rejected" ? "Rejected" : "Pending Approval";
+
+function toast(msg, err){
+  const t = $("#toast"); t.textContent = msg;
+  t.className = "toast show" + (err ? " err" : "");
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast", 3400);
+}
+function loading(msg){ app.innerHTML = `<div class="loading"><div class="spinner"></div>${esc(msg || "Loading…")}</div>`; }
+function stars(r){
+  const n = Math.round(Number(r) || 0);
+  let h = '<span class="stars">';
+  for (let i = 1; i <= 5; i++) h += i <= n ? "★" : '<span class="off">★</span>';
+  return h + "</span>";
+}
+const fmtDate = d => d ? new Date(d).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}) : "";
+const initials = n => (String(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("") || "?").toUpperCase();
+const slugify = s => String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+
+/* ================= API ================= */
+async function api(path, opts = {}){
+  const headers = Object.assign({
+    "apikey": SUPABASE_KEY,
+    "Authorization": "Bearer " + (session ? session.access_token : SUPABASE_KEY),
+    "Content-Type": "application/json"
+  }, opts.headers || {});
+  let res;
+  try { res = await fetch(SUPABASE_URL + path, Object.assign({}, opts, {headers})); }
+  catch(e){ throw new Error("Network problem. Please check your internet connection and try again."); }
+  if (res.status === 401 && session && !opts._retried){
+    if (await refreshSession()) return api(path, Object.assign({}, opts, {_retried:true}));
+    clearSession(); renderNav(); viewLogin();
+    throw new Error("Your session expired. Please log in again.");
+  }
+  const text = await res.text();
+  let data = null; try { data = text ? JSON.parse(text) : null; } catch(e){ data = text; }
+  if (!res.ok){
+    const m = (data && (data.message || data.msg || data.error_description || data.error || data.hint)) ||
+              ("Request failed (" + res.status + ")");
+    throw new Error(friendlyError(m, res.status));
+  }
+  return data;
+}
+function friendlyError(m, status){
+  m = String(m);
+  if (/invalid login credentials/i.test(m)) return "Wrong email or password. Please try again.";
+  if (/email not confirmed/i.test(m)) return "Please confirm your email first — check your inbox for the confirmation link.";
+  if (/user already registered/i.test(m)) return "An account with this email already exists. Please log in.";
+  if (/password should be/i.test(m)) return "Password is too short. Use at least 6 characters.";
+  if (/duplicate key|unique/i.test(m)) return "This already exists (duplicate entry).";
+  if (/row-level security|permission denied/i.test(m)) return "You do not have permission for this action.";
+  if (status === 429) return "Too many attempts. Please wait a little and try again.";
+  return m;
+}
+const rest = (table, qs) => api("/rest/v1/" + table + (qs ? "?" + qs : ""));
+async function restWrite(method, table, body, qs, prefer){
+  return api("/rest/v1/" + table + (qs ? "?" + qs : ""), {
+    method, body: body === undefined ? undefined : JSON.stringify(body),
+    headers: {"Prefer": prefer || "return=representation"}
+  });
+}
+async function audit(action, table, recordId, details){
+  if (!session || !profile) return;
+  try { await restWrite("POST","audit_log",{actor_id:profile.id,action,table_name:table||null,record_id:recordId||null,details:details||null},null,"return=minimal"); }
+  catch(e){ /* audit is best-effort */ }
+}
+
+/* ================= Auth ================= */
+function saveSession(s){
+  session = s;
+  if (s) localStorage.setItem(LS_SESSION, JSON.stringify(s));
+  else localStorage.removeItem(LS_SESSION);
+}
+function clearSession(){ saveSession(null); profile = null; savedIds = new Set(); }
+async function refreshSession(){
+  if (!session || !session.refresh_token) return false;
+  try {
+    const r = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {
+      method:"POST",
+      headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json"},
+      body: JSON.stringify({refresh_token: session.refresh_token})
+    });
+    if (!r.ok) return false;
+    const d = await r.json();
+    saveSession({access_token:d.access_token, refresh_token:d.refresh_token,
+                 expires_at: Date.now() + (d.expires_in||3600)*1000, user:d.user});
+    return true;
+  } catch(e){ return false; }
+}
+async function loadProfile(){
+  profile = null;
+  if (!session) return;
+  const rows = await rest("profiles", "id=eq." + session.user.id + "&select=*");
+  profile = rows && rows[0] ? rows[0] : null;
+  if (isApproved()){
+    try {
+      const s = await rest("saved_vendors", "user_id=eq." + profile.id + "&select=vendor_id");
+      savedIds = new Set((s||[]).map(r => r.vendor_id));
+    } catch(e){}
+  }
+}
+async function doLogin(email, password){
+  const d = await api("/auth/v1/token?grant_type=password", {
+    method:"POST", body: JSON.stringify({email, password}),
+    headers:{"Authorization":"Bearer " + SUPABASE_KEY}
+  });
+  saveSession({access_token:d.access_token, refresh_token:d.refresh_token,
+               expires_at: Date.now() + (d.expires_in||3600)*1000, user:d.user});
+  await loadProfile();
+}
+async function doSignup(email, password, meta){
+  const d = await api("/auth/v1/signup", {
+    method:"POST", body: JSON.stringify({email, password, data: meta}),
+    headers:{"Authorization":"Bearer " + SUPABASE_KEY}
+  });
+  if (d && d.access_token){
+    saveSession({access_token:d.access_token, refresh_token:d.refresh_token,
+                 expires_at: Date.now() + (d.expires_in||3600)*1000, user:d.user});
+    await loadProfile();
+    return "session";
+  }
+  return "confirm";
+}
+async function doLogout(){
+  try { await api("/auth/v1/logout", {method:"POST"}); } catch(e){}
+  clearSession(); navStack = []; renderNav(); go("home");
+  toast("Logged out. See you again!");
+}
+/* ================= Navigation ================= */
+const ICONS = {
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>',
+  grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
+  store:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7 5.5 3h13L20 7"/><path d="M4 7a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0"/><path d="M5.5 10v10h13V10"/><path d="M9.5 20v-5h5v5"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  bookmark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3.5h12V21l-6-4.2L6 21z"/></svg>',
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l7.5 2.8v5.4c0 4.8-3.2 8.1-7.5 9.8-4.3-1.7-7.5-5-7.5-9.8V5.8z"/><path d="m9 11.8 2.2 2.2L15.4 9.6" stroke-linecap="round"/></svg>',
+  search:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#6fae8c" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg>',
+  phone:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.2.4 2.4.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z"/></svg>',
+  wa:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg>',
+  mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>',
+  chev:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg>',
+  back:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>'
+};
+function renderNav(){
+  $("#roleChip").textContent = roleLabel();
+  $("#roleChip").className = "chip" + (isAdmin() ? " gold" : "");
+  let items;
+  if (isApproved()){
+    items = [["home","Home",ICONS.home],["vendors","Vendors",ICONS.store],
+             ["add","Add",ICONS.plus],["saved","Saved",ICONS.bookmark],["profile","Profile",ICONS.user]];
+  } else if (session){
+    items = [["home","Home",ICONS.home],["categories","Categories",ICONS.grid],["profile","Profile",ICONS.user]];
+  } else {
+    items = [["home","Home",ICONS.home],["categories","Categories",ICONS.grid],["login","Login",ICONS.user]];
+  }
+  $("#bottomNav").innerHTML = items.map(([key,label,icon]) =>
+    key === "add"
+      ? `<button class="add" onclick="go('add')"><span class="plus">${icon}</span><span>${label}</span></button>`
+      : `<button class="${currentNav===key?'on':''}" onclick="go('${key}')">${icon}<span>${label}</span></button>`
+  ).join("");
+}
+function go(key, arg){
+  navStack = [];
+  currentNav = (key === "guestCategory") ? "categories" :
+               (key === "vendor" || key === "editVendor") ? "vendors" :
+               (key === "admin" || key === "signup" || key === "request") ? "profile" : key;
+  renderNav();
+  window.scrollTo({top:0});
+  ({home:viewHome, categories:viewCategories, guestCategory:viewGuestCategory,
+    vendors:viewVendors, vendor:viewVendor, add:() => viewVendorForm(null),
+    editVendor:viewVendorForm, saved:viewSaved, profile:viewProfile,
+    login:viewLogin, signup:viewSignup, request:viewRequest, admin:viewAdmin}[key] || viewHome)(arg);
+}
+function pushView(fn){ navStack.push(fn); window.scrollTo({top:0}); fn(); }
+function back(){
+  navStack.pop();
+  const prev = navStack[navStack.length-1];
+  if (prev){ window.scrollTo({top:0}); prev(); } else go(currentNav === "categories" ? "categories" : "home");
+}
+const backBtn = `<button class="backbtn" onclick="back()">${ICONS.back} Back</button>`;
+function openSheet(html){ $("#sheet").innerHTML = html; $("#modal").classList.add("open"); }
+function closeSheet(){ $("#modal").classList.remove("open"); $("#sheet").innerHTML = ""; }
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeSheet(); });
+function confirmSheet(title, body, okLabel, onOk, danger){
+  openSheet(`<h3>${esc(title)}</h3><p class="sub">${esc(body)}</p>
+    <div style="display:flex;gap:10px">
+      <button class="btn" style="flex:1" onclick="closeSheet()">Cancel</button>
+      <button class="btn ${danger?'danger':'primary'}" style="flex:1" id="confirmOk">${esc(okLabel)}</button>
+    </div>`);
+  $("#confirmOk").onclick = async () => { closeSheet(); await onOk(); };
+}
+function errBox(e){
+  return `<div class="card empty"><div class="big">⚠️</div><h4>Something went wrong</h4>
+    <p>${esc(e.message || e)}</p><button class="btn primary" onclick="go('home')">Go to Home</button></div>`;
+}
+
+/* ================= Data helpers ================= */
+async function loadCategories(){
+  if (isApproved()){
+    categories = await rest("categories","select=*&is_active=eq.true&deleted_at=is.null&order=sort_order,name");
+  } else {
+    categories = await rest("guest_categories","select=*&order=sort_order,name");
+  }
+  return categories;
+}
+const catName = id => { const c = categories.find(c => c.id === id); return c ? c.name : ""; };
+const catIcon = id => { const c = categories.find(c => c.id === id); return c && c.icon ? c.icon : "🏢"; };
+
+/* ================= Guest / Home ================= */
+async function viewHome(){
+  if (session && !isApproved()) return viewWaiting();
+  loading("Loading VendorConnect…");
+  try {
+    await loadCategories();
+    const totalVendors = categories.reduce((s,c) => s + (c.vendor_count||0), 0);
+    const totalReviews = categories.reduce((s,c) => s + (c.review_count||0), 0);
+    let vendorCount = totalVendors, reviewCount = totalReviews;
+    if (isApproved()){
+      const vs = await rest("vendors","select=id,review_count&deleted_at=is.null");
+      vendorCount = vs.length;
+      reviewCount = vs.reduce((s,v) => s + (v.review_count||0), 0);
+    }
+    app.innerHTML = `
+      <section class="hero">
+        <h2>Find trusted vendors. <em>Compare ratings.</em> Connect with confidence.</h2>
+        <p>${isApproved()
+          ? "Browse verified vendor profiles with products, services, sources and real reviews from approved members."
+          : "Explore categories and see how vendors are rated. Log in with an approved account to view full vendor profiles and contact details."}</p>
+        <div class="cta">
+          ${isApproved()
+            ? `<button class="btn primary" onclick="go('vendors')">Browse Vendors</button>
+               <button class="btn" onclick="go('add')">+ Add Vendor</button>`
+            : `<button class="btn primary" onclick="go('login')">Login</button>
+               <button class="btn gold" onclick="go('request')">Request Access</button>`}
+        </div>
+      </section>
+      <div class="stats">
+        <div class="stat"><b>${vendorCount}</b><span>Vendors</span></div>
+        <div class="stat"><b>${categories.length}</b><span>Categories</span></div>
+        <div class="stat"><b>${reviewCount}</b><span>Reviews</span></div>
+      </div>
+      <div id="updateBanner"></div>
+      <h3 class="sec"><span class="bar"></span>Categories</h3>
+      <div class="searchbar"><div class="box">${ICONS.search}
+        <input id="catSearch" type="text" placeholder="Search categories…" oninput="filterCats(this.value)">
+      </div></div>
+      <div class="grid" id="catGrid">${categories.map(catCard).join("") ||
+        `<div class="card empty" style="grid-column:1/-1"><div class="big">🗂️</div><h4>No categories yet</h4><p>Categories will appear here soon.</p></div>`}
+      </div>`;
+    checkUpdate();
+  } catch(e){ app.innerHTML = errBox(e); }
+}
+function catCard(c){
+  const count = c.vendor_count;
+  return `<button class="card cat" data-name="${esc(c.name.toLowerCase())}" onclick="openCategory('${c.id}')">
+    <div class="ic">${esc(c.icon || "🏢")}</div>
+    <h4>${esc(c.name)}</h4>
+    <div class="meta">${count === undefined ? "" :
+      `<b>${count}</b> vendor${count===1?"":"s"}` +
+      (Number(c.avg_rating) > 0 ? ` &nbsp;·&nbsp; <span class="stars">★</span> ${Number(c.avg_rating).toFixed(1)}` : "")}
+    </div></button>`;
+}
+function filterCats(q){
+  q = q.trim().toLowerCase();
+  document.querySelectorAll("#catGrid .cat").forEach(el =>
+    el.style.display = el.dataset.name.includes(q) ? "" : "none");
+}
+function openCategory(id){
+  if (isApproved()) go("vendors", id);
+  else pushView(() => viewGuestCategory(id));
+}
+async function viewCategories(){
+  loading("Loading categories…");
+  try {
+    await loadCategories();
+    app.innerHTML = `
+      <h3 class="sec" style="margin-top:18px"><span class="bar"></span>All Categories</h3>
+      <div class="searchbar"><div class="box">${ICONS.search}
+        <input type="text" placeholder="Search categories…" oninput="filterCats(this.value)"></div></div>
+      <div class="grid" id="catGrid">${categories.map(catCard).join("") ||
+        `<div class="card empty" style="grid-column:1/-1"><div class="big">🗂️</div><h4>No categories yet</h4></div>`}</div>
+      ${!isApproved() ? `<div class="banner info">🔒 Vendor names and contact details are visible to approved members only.
+        ${session ? `<button class="btn small primary" style="margin-left:auto" onclick="go('profile')">My Status</button>`
+                  : `<button class="btn small primary" style="margin-left:auto" onclick="go('login')">Login</button>`}</div>` : ""}`;
+  } catch(e){ app.innerHTML = errBox(e); }
+}
+async function viewGuestCategory(id){
+  loading("Loading category…");
+  try {
+    if (!categories.length) await loadCategories();
+    const c = categories.find(x => x.id === id) || {};
+    const [ratings, reviews] = await Promise.all([
+      rest("guest_vendor_ratings","category_id=eq." + id + "&select=*&order=rating_avg.desc"),
+      rest("guest_reviews","category_id=eq." + id + "&select=*&order=created_at.desc&limit=30")
+    ]);
+    const rated = ratings.filter(r => Number(r.rating_avg) > 0);
+    const dist = [5,4,3,2,1].map(star => ({
+      star, n: reviews.filter(r => r.rating === star).length
+    }));
+    const maxDist = Math.max(1, ...dist.map(d => d.n));
+    app.innerHTML = `
+      ${backBtn}
+      <section class="hero" style="padding:22px">
+        <div style="font-size:34px">${esc(c.icon || "🏢")}</div>
+        <h2 style="font-size:23px;margin-top:8px">${esc(c.name || "Category")}</h2>
+        <p>${ratings.length} vendor${ratings.length===1?"":"s"} in this category
+        ${Number(c.avg_rating) > 0 ? ` · average rating <b style="color:var(--gold)">★ ${Number(c.avg_rating).toFixed(1)}</b>` : ""}</p>
+      </section>
+      ${ratings.length === 0 ? `
+        <div class="card empty"><div class="big">🏢</div><h4>No vendors yet</h4>
+        <p>No vendor has been added in this category yet. Approved members can add the first one.</p>
+        <button class="btn primary" onclick="go('request')">Request Access</button></div>` : `
+      <h3 class="sec"><span class="bar"></span>Vendor Ratings</h3>
+      <div class="card"><div class="vlist" style="gap:0">
+        ${ratings.map(r => `<div class="kv"><span class="k">🏢 ${esc(r.anonymous_label)}</span>
+          <span class="v">${Number(r.rating_avg) > 0
+            ? `${stars(r.rating_avg)} ${Number(r.rating_avg).toFixed(1)} <span class="small">(${r.review_count} review${r.review_count===1?"":"s"})</span>`
+            : `<span class="small">No reviews yet</span>`}</span></div>`).join("")}
+      </div>
+      <p class="small" style="margin:12px 0 0">Vendor names are hidden for guests. Log in with an approved account to see who they are.</p></div>
+      ${reviews.length ? `
+      <h3 class="sec"><span class="bar"></span>Rating Distribution</h3>
+      <div class="card dist">${dist.map(d => `
+        <div class="drow"><span style="width:26px">${d.star} ★</span>
+          <div class="track"><div class="fill" style="width:${Math.round(d.n/maxDist*100)}%"></div></div>
+          <span style="width:24px;text-align:right">${d.n}</span></div>`).join("")}</div>
+      <h3 class="sec"><span class="bar"></span>Reviews in this Category</h3>
+      <div class="card">${reviews.map(r => `
+        <div class="review"><div class="head">
+          <div class="avatar">✓</div>
+          <div><b>${esc(r.reviewer_name || "Verified user")}</b>
+            <div class="small">${fmtDate(r.created_at)}${r.is_verified_purchase ? " · Verified purchase" : ""}</div></div>
+          <span style="margin-left:auto">${stars(r.rating)}</span></div>
+          ${r.review_text ? `<p>${esc(r.review_text)}</p>` : ""}
+        </div>`).join("")}</div>` : `
+      <div class="card empty" style="margin-top:14px"><div class="big">⭐</div><h4>No reviews yet</h4>
+        <p>Ratings will appear here once members review these vendors.</p></div>`}`}
+      <div class="banner" style="margin-top:18px">Want full vendor profiles, products and contact details?
+        <span style="margin-left:auto;display:flex;gap:8px">
+          <button class="btn small" onclick="go('request')">Request Access</button>
+          <button class="btn small primary" onclick="go('login')">Login</button></span></div>`;
+  } catch(e){ app.innerHTML = errBox(e); }
+}
+async function checkUpdate(){
+  try {
+    const rows = await rest("app_releases","select=*&is_latest=eq.true&order=version_code.desc&limit=1");
+    const el = $("#updateBanner");
+    if (el && rows && rows[0] && rows[0].version_code > APP_VERSION_CODE){
+      el.innerHTML = `<div class="banner">⬆️ A new version (${esc(rows[0].version_name)}) is available.
+        ${rows[0].apk_url ? `<a class="btn small gold" style="margin-left:auto" href="${esc(rows[0].apk_url)}">Download</a>` : ""}</div>`;
+    }
+  } catch(e){}
+}
+/* ================= Auth views ================= */
+function authHero(title, sub){
+  return `<section class="hero" style="text-align:center;padding:30px 22px">
+    <div style="font-size:42px">🤝</div>
+    <h2 style="margin:10px auto 6px">${title}</h2><p style="margin:0 auto">${sub}</p></section>`;
+}
+function viewLogin(){
+  if (session) return go("profile");
+  app.innerHTML = `
+    ${authHero("Welcome back", "Log in to view full vendor profiles, contacts and reviews.")}
+    <form class="card" id="loginForm">
+      <label class="f"><span>Email <span class="req">*</span></span>
+        <input type="email" id="liEmail" required autocomplete="email" placeholder="you@example.com"></label>
+      <label class="f"><span>Password <span class="req">*</span></span>
+        <input type="password" id="liPass" required autocomplete="current-password" placeholder="Your password"></label>
+      <button class="btn primary block" id="liBtn" type="submit">Login</button>
+      <p class="small" style="text-align:center;margin:16px 0 0">
+        New here? <a href="#" onclick="go('signup');return false" style="color:var(--mint);font-weight:700">Create account</a>
+        &nbsp;·&nbsp; <a href="#" onclick="go('request');return false" style="color:var(--gold);font-weight:700">Request Access</a></p>
+    </form>`;
+  $("#loginForm").onsubmit = async e => {
+    e.preventDefault();
+    const btn = $("#liBtn"); btn.disabled = true; btn.textContent = "Logging in…";
+    try {
+      await doLogin($("#liEmail").value.trim(), $("#liPass").value);
+      renderNav();
+      toast("Welcome, " + (profile && profile.full_name ? profile.full_name : "member") + "!");
+      go(isApproved() ? "home" : "profile");
+    } catch(err){ toast(err.message, true); btn.disabled = false; btn.textContent = "Login"; }
+  };
+}
+function viewSignup(){
+  if (session) return go("profile");
+  app.innerHTML = `
+    ${authHero("Create your account", "After sign-up, the Super Admin reviews and approves your access.")}
+    <form class="card" id="suForm">
+      <label class="f"><span>Full name <span class="req">*</span></span>
+        <input type="text" id="suName" required autocomplete="name" placeholder="Your full name"></label>
+      <div class="row2">
+        <label class="f"><span>Email <span class="req">*</span></span>
+          <input type="email" id="suEmail" required autocomplete="email" placeholder="you@example.com"></label>
+        <label class="f"><span>Mobile</span>
+          <input type="tel" id="suMobile" autocomplete="tel" placeholder="01XXXXXXXXX"></label>
+      </div>
+      <label class="f"><span>Company / Organization</span>
+        <input type="text" id="suCompany" autocomplete="organization" placeholder="Company name"></label>
+      <label class="f"><span>Password <span class="req">*</span></span>
+        <input type="password" id="suPass" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></label>
+      <button class="btn primary block" id="suBtn" type="submit">Sign Up</button>
+      <p class="small" style="text-align:center;margin:16px 0 0">
+        Already have an account? <a href="#" onclick="go('login');return false" style="color:var(--mint);font-weight:700">Login</a></p>
+    </form>`;
+  $("#suForm").onsubmit = async e => {
+    e.preventDefault();
+    const btn = $("#suBtn"); btn.disabled = true; btn.textContent = "Creating account…";
+    try {
+      const r = await doSignup($("#suEmail").value.trim(), $("#suPass").value, {
+        full_name: $("#suName").value.trim(),
+        mobile: $("#suMobile").value.trim() || null,
+        company: $("#suCompany").value.trim() || null
+      });
+      renderNav();
+      if (r === "session"){ toast("Account created! Waiting for Super Admin approval."); go("profile"); }
+      else {
+        app.innerHTML = `<div class="card empty" style="margin-top:22px"><div class="big">📧</div>
+          <h4>Confirm your email</h4>
+          <p>We sent a confirmation link to your email. Please click it, then log in.
+          After that, the Super Admin will approve your access.</p>
+          <button class="btn primary" onclick="go('login')">Go to Login</button></div>`;
+      }
+    } catch(err){ toast(err.message, true); btn.disabled = false; btn.textContent = "Sign Up"; }
+  };
+}
+function viewRequest(){
+  app.innerHTML = `
+    ${authHero("Request Access", "Tell us who you are. The Super Admin will review your request and approve your account.")}
+    <form class="card" id="rqForm">
+      <label class="f"><span>Full name <span class="req">*</span></span>
+        <input type="text" id="rqName" required placeholder="Your full name"></label>
+      <div class="row2">
+        <label class="f"><span>Email <span class="req">*</span></span>
+          <input type="email" id="rqEmail" required placeholder="you@example.com"></label>
+        <label class="f"><span>Mobile</span>
+          <input type="tel" id="rqMobile" placeholder="01XXXXXXXXX"></label>
+      </div>
+      <label class="f"><span>Company / Organization</span>
+        <input type="text" id="rqCompany" placeholder="Company name"></label>
+      <label class="f"><span>Why do you need access?</span>
+        <textarea id="rqReason" rows="3" placeholder="e.g. I work in procurement and need vendor contacts…"></textarea></label>
+      <button class="btn gold block" id="rqBtn" type="submit">Submit Request</button>
+      <p class="small" style="text-align:center;margin:16px 0 0">
+        Already approved? <a href="#" onclick="go('login');return false" style="color:var(--mint);font-weight:700">Login</a>
+        &nbsp;·&nbsp; No account yet? <a href="#" onclick="go('signup');return false" style="color:var(--mint);font-weight:700">Sign Up</a></p>
+    </form>`;
+  $("#rqForm").onsubmit = async e => {
+    e.preventDefault();
+    const btn = $("#rqBtn"); btn.disabled = true; btn.textContent = "Submitting…";
+    try {
+      await restWrite("POST","access_requests",{
+        full_name: $("#rqName").value.trim(),
+        email: $("#rqEmail").value.trim(),
+        mobile: $("#rqMobile").value.trim() || null,
+        company: $("#rqCompany").value.trim() || null,
+        reason: $("#rqReason").value.trim() || null
+      }, null, "return=minimal");
+      app.innerHTML = `<div class="card empty" style="margin-top:22px"><div class="big">✅</div>
+        <h4>Request submitted</h4>
+        <p>Thank you! The Super Admin will review your request.
+        ${session ? "" : "If you have not created an account yet, please sign up with the same email so approval can be applied to your account."}</p>
+        ${session ? `<button class="btn primary" onclick="go('profile')">My Profile</button>`
+                  : `<button class="btn primary" onclick="go('signup')">Create Account</button>`}</div>`;
+    } catch(err){ toast(err.message, true); btn.disabled = false; btn.textContent = "Submit Request"; }
+  };
+}
+function viewWaiting(){
+  const rejected = profile && profile.role === "rejected";
+  const inactive = profile && !profile.is_active;
+  app.innerHTML = `
+    <div class="card empty" style="margin-top:26px">
+      <div class="big">${rejected || inactive ? "🚫" : "⏳"}</div>
+      <h4>${inactive ? "Account deactivated" : rejected ? "Access not approved" : "Waiting for approval"}</h4>
+      <p>${inactive
+        ? "Your account has been deactivated by the Super Admin. Please contact the administrator."
+        : rejected
+        ? "Your access request was not approved. If you believe this is a mistake, please submit a new request with more details."
+        : "Your account is created. The Super Admin needs to approve your access before you can view vendor profiles. Meanwhile, you can browse categories as a guest."}</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="btn" onclick="refreshProfile()">↻ Check Again</button>
+        ${rejected ? `<button class="btn gold" onclick="go('request')">Request Again</button>` : ""}
+        <button class="btn primary" onclick="go('categories')">Browse Categories</button>
+      </div>
+    </div>`;
+}
+async function refreshProfile(){
+  try { await loadProfile(); renderNav(); toast(isApproved() ? "You are approved. Welcome!" : "Still waiting for approval."); go(isApproved() ? "home" : "profile"); }
+  catch(e){ toast(e.message, true); }
+}
+function viewProfile(){
+  if (!session) return viewLogin();
+  const p = profile || {};
+  app.innerHTML = `
+    <section class="hero" style="padding:24px 22px">
+      <div style="display:flex;gap:15px;align-items:center;position:relative;z-index:1">
+        <div class="avatar" style="width:62px;height:62px;flex-basis:62px;font-size:24px">${esc(initials(p.full_name || p.email))}</div>
+        <div style="min-width:0">
+          <h2 style="font-size:21px;margin:0">${esc(p.full_name || "Member")}</h2>
+          <p style="margin:3px 0 7px;word-break:break-all">${esc(p.email || (session.user && session.user.email) || "")}</p>
+          <span class="badge ${isAdmin() ? "gold" : isApproved() ? "" : "grey"}">${esc(roleLabel())}</span>
+        </div>
+      </div>
+    </section>
+    ${!isApproved() ? `<div id="waitingBox"></div>` : ""}
+    <div class="card" style="padding:6px 16px">
+      ${isApproved() ? `
+      <button class="menurow" onclick="go('saved')"><span class="ic">${ICONS.bookmark}</span>
+        <span>Saved Vendors<span class="sub">Vendors you bookmarked</span></span><span class="chev">${ICONS.chev}</span></button>
+      <button class="menurow" onclick="go('add')"><span class="ic">${ICONS.plus}</span>
+        <span>Add Vendor<span class="sub">Add a new vendor profile</span></span><span class="chev">${ICONS.chev}</span></button>` : `
+      <button class="menurow" onclick="refreshProfile()"><span class="ic">${ICONS.shield}</span>
+        <span>Check Approval Status<span class="sub">See if the Super Admin approved you</span></span><span class="chev">${ICONS.chev}</span></button>`}
+      ${isAdmin() ? `
+      <button class="menurow" onclick="go('admin')"><span class="ic">${ICONS.shield}</span>
+        <span>Super Admin Panel<span class="sub">Access requests, users, categories, backup</span></span><span class="chev">${ICONS.chev}</span></button>` : ""}
+      <button class="menurow" onclick="editMyProfile()"><span class="ic">${ICONS.user}</span>
+        <span>Edit My Profile<span class="sub">Name, mobile, company</span></span><span class="chev">${ICONS.chev}</span></button>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="kv"><span class="k">Mobile</span><span class="v">${esc(p.mobile || "—")}</span></div>
+      <div class="kv"><span class="k">Company</span><span class="v">${esc(p.company || "—")}</span></div>
+      <div class="kv"><span class="k">Member since</span><span class="v">${fmtDate(p.created_at) || "—"}</span></div>
+      <div class="kv"><span class="k">App version</span><span class="v">${APP_VERSION_NAME}</span></div>
+    </div>
+    <button class="btn danger block" style="margin-top:16px" onclick="confirmSheet('Log out?','You will need to log in again to view vendor profiles.','Log Out',doLogout,true)">Log Out</button>`;
+  if (!isApproved()) viewWaitingInto();
+}
+function viewWaitingInto(){
+  const box = $("#waitingBox"); if (!box) return;
+  const rejected = profile && profile.role === "rejected";
+  box.innerHTML = `<div class="banner">${rejected ? "🚫" : "⏳"} ${
+    rejected ? "Your access was not approved. You can submit a new request below."
+             : "Your account is waiting for Super Admin approval. Vendor profiles unlock after approval."}
+    ${rejected ? `<button class="btn small gold" style="margin-left:auto" onclick="go('request')">Request Again</button>` : ""}</div>`;
+}
+function editMyProfile(){
+  const p = profile || {};
+  openSheet(`<h3>Edit My Profile</h3><p class="sub">Your name, mobile and company.</p>
+    <form id="epForm">
+      <label class="f"><span>Full name</span><input type="text" id="epName" value="${esc(p.full_name||"")}"></label>
+      <label class="f"><span>Mobile</span><input type="tel" id="epMobile" value="${esc(p.mobile||"")}"></label>
+      <label class="f"><span>Company</span><input type="text" id="epCompany" value="${esc(p.company||"")}"></label>
+      <button class="btn primary block" type="submit" id="epBtn">Save</button>
+    </form>`);
+  $("#epForm").onsubmit = async e => {
+    e.preventDefault();
+    const btn = $("#epBtn"); btn.disabled = true; btn.textContent = "Saving…";
+    try {
+      await restWrite("PATCH","profiles",{
+        full_name: $("#epName").value.trim() || null,
+        mobile: $("#epMobile").value.trim() || null,
+        company: $("#epCompany").value.trim() || null
+      },"id=eq." + profile.id);
+      await loadProfile(); closeSheet(); toast("Profile updated."); viewProfile();
+    } catch(err){ toast(err.message, true); btn.disabled = false; btn.textContent = "Save"; }
+  };
+}
+/* ================= Vendors ================= */
+let vendorFilter = {q:"", category:"", sort:"rating"};
+async function viewVendors(categoryId){
+  if (!isApproved()) return go("login");
+  if (categoryId !== undefined) vendorFilter.category = categoryId || "";
+  loading("Loading vendors…");
+  try {
+    await loadCategories();
+    const vendors = await rest("vendors","select=*&deleted_at=is.null&order=rating_avg.desc,review_count.desc,name.asc&limit=500");
+    app.innerHTML = `
+      <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Vendors
+        <span class="badge grey" style="margin-left:4px">${vendors.length}</span></h3>
+      <div class="searchbar"><div class="box">${ICONS.search}
+        <input type="text" id="vSearch" placeholder="Search vendor by name…" value="${esc(vendorFilter.q)}"
+          oninput="vendorFilter.q=this.value;renderVendorList()"></div></div>
+      <div class="row2" style="margin-bottom:14px">
+        <select id="vCat" onchange="vendorFilter.category=this.value;renderVendorList()">
+          <option value="">All Categories</option>
+          ${categories.map(c => `<option value="${c.id}" ${vendorFilter.category===c.id?"selected":""}>${esc(c.icon||"")} ${esc(c.name)}</option>`).join("")}
+        </select>
+        <select onchange="vendorFilter.sort=this.value;renderVendorList()">
+          <option value="rating" ${vendorFilter.sort==="rating"?"selected":""}>Top Rated</option>
+          <option value="name" ${vendorFilter.sort==="name"?"selected":""}>Name A–Z</option>
+          <option value="new" ${vendorFilter.sort==="new"?"selected":""}>Newest First</option>
+        </select>
+      </div>
+      <div class="vlist" id="vList"></div>`;
+    window._vendors = vendors;
+    renderVendorList();
+  } catch(e){ app.innerHTML = errBox(e); }
+}
+function vendorCard(v){
+  const saved = savedIds.has(v.id);
+  return `<div class="card vcard" onclick="openVendor('${v.id}')" role="button">
+    <div class="avatar">${esc(initials(v.name))}</div>
+    <div style="flex:1;min-width:0">
+      <h4>${esc(v.name)} ${v.is_verified ? '<span class="badge gold">✓ Verified</span>' : ""}</h4>
+      <div class="sub">${esc(catIcon(v.category_id))} ${esc(catName(v.category_id) || "General")}
+        ${v.area ? " · " + esc(v.area) : ""}${v.city ? ", " + esc(v.city) : ""}
+        ${v.vendor_type ? ` · <span class="badge grey">${v.vendor_type === "import" ? "Import" : "Local"}</span>` : ""}</div>
+      <div style="margin-top:4px">${Number(v.rating_avg) > 0
+        ? `${stars(v.rating_avg)} <b>${Number(v.rating_avg).toFixed(1)}</b> <span class="small">(${v.review_count} review${v.review_count===1?"":"s"})</span>`
+        : `<span class="small">No reviews yet</span>`}</div>
+      ${v.description ? `<div class="desc">${esc(v.description)}</div>` : ""}
+    </div>
+    <button class="iconbtn ${saved?'on':''}" title="${saved?'Remove from saved':'Save vendor'}"
+      onclick="event.stopPropagation();toggleSave('${v.id}',this)">${ICONS.bookmark}</button>
+  </div>`;
+}
+function renderVendorList(){
+  const el = $("#vList"); if (!el) return;
+  let list = (window._vendors || []).filter(v =>
+    (!vendorFilter.category || v.category_id === vendorFilter.category) &&
+    (!vendorFilter.q || v.name.toLowerCase().includes(vendorFilter.q.trim().toLowerCase())));
+  if (vendorFilter.sort === "name") list.sort((a,b) => a.name.localeCompare(b.name));
+  else if (vendorFilter.sort === "new") list.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+  else list.sort((a,b) => (b.rating_avg - a.rating_avg) || (b.review_count - a.review_count));
+  el.innerHTML = list.length ? list.map(vendorCard).join("") : `
+    <div class="card empty"><div class="big">🏢</div>
+      <h4>${(window._vendors||[]).length ? "No matching vendors" : "No vendors yet"}</h4>
+      <p>${(window._vendors||[]).length ? "Try a different search or category." : "Be the first to add a vendor profile."}</p>
+      <button class="btn primary" onclick="go('add')">+ Add Vendor</button></div>`;
+}
+async function toggleSave(vendorId, btn){
+  try {
+    if (savedIds.has(vendorId)){
+      await restWrite("DELETE","saved_vendors",undefined,
+        "user_id=eq." + profile.id + "&vendor_id=eq." + vendorId);
+      savedIds.delete(vendorId); toast("Removed from saved vendors.");
+    } else {
+      await restWrite("POST","saved_vendors",{user_id:profile.id, vendor_id:vendorId});
+      savedIds.add(vendorId); toast("Saved! Find it in the Saved tab.");
+    }
+    if (btn) btn.classList.toggle("on", savedIds.has(vendorId));
+    if (currentNav === "saved") viewSaved();
+  } catch(e){ toast(e.message, true); }
+}
+async function viewSaved(){
+  if (!isApproved()) return go("login");
+  loading("Loading saved vendors…");
+  try {
+    if (!categories.length) await loadCategories();
+    const rows = await rest("saved_vendors","user_id=eq." + profile.id + "&select=vendor_id,created_at&order=created_at.desc");
+    let vendors = [];
+    if (rows.length){
+      const ids = rows.map(r => r.vendor_id).join(",");
+      vendors = await rest("vendors","select=*&deleted_at=is.null&id=in.(" + ids + ")");
+      const order = {}; rows.forEach((r,i) => order[r.vendor_id] = i);
+      vendors.sort((a,b) => order[a.id] - order[b.id]);
+    }
+    app.innerHTML = `
+      <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Saved Vendors</h3>
+      <div class="vlist">${vendors.length ? vendors.map(vendorCard).join("") : `
+        <div class="card empty"><div class="big">🔖</div><h4>No saved vendors</h4>
+        <p>Tap the bookmark icon on any vendor to save it here for quick access.</p>
+        <button class="btn primary" onclick="go('vendors')">Browse Vendors</button></div>`}</div>`;
+  } catch(e){ app.innerHTML = errBox(e); }
+}
+function openVendor(id){ pushView(() => viewVendor(id)); }
+const ITEM_LABELS = {product:"Products", goods:"Goods", material:"Materials", service:"Services", source:"Sources"};
+async function viewVendor(id){
+  if (!isApproved()) return go("login");
+  loading("Loading vendor…");
+  try {
+    if (!categories.length) await loadCategories();
+    const [vs, contacts, items, reviews] = await Promise.all([
+      rest("vendors","id=eq." + id + "&select=*"),
+      rest("vendor_contacts","vendor_id=eq." + id + "&select=*&order=is_primary.desc,created_at.asc"),
+      rest("vendor_items","vendor_id=eq." + id + "&select=*&is_active=eq.true&order=item_type,name"),
+      rest("reviews","vendor_id=eq." + id + "&select=*&order=created_at.desc")
+    ]);
+    const v = vs && vs[0];
+    if (!v){ app.innerHTML = `<div class="card empty" style="margin-top:22px"><div class="big">🏢</div>
+      <h4>Vendor not found</h4><p>This vendor may have been removed.</p>
+      <button class="btn primary" onclick="go('vendors')">All Vendors</button></div>`; return; }
+    const canEdit = isAdmin() || v.created_by === profile.id;
+    const myReview = reviews.find(r => r.user_id === profile.id);
+    const reviewerIds = [...new Set(reviews.map(r => r.user_id))];
+    let reviewerNames = {};
+    if (isAdmin() && reviewerIds.length){
+      try {
+        const ps = await rest("profiles","id=in.(" + reviewerIds.join(",") + ")&select=id,full_name,email");
+        ps.forEach(p => reviewerNames[p.id] = p.full_name || p.email);
+      } catch(e){}
+    }
+    const grouped = {};
+    items.forEach(it => { (grouped[it.item_type] = grouped[it.item_type] || []).push(it); });
+    app.innerHTML = `
+      ${backBtn}
+      <section class="hero" style="padding:24px 22px">
+        <div style="display:flex;gap:15px;align-items:flex-start;position:relative;z-index:1">
+          <div class="avatar" style="width:64px;height:64px;flex-basis:64px;font-size:25px">${esc(initials(v.name))}</div>
+          <div style="flex:1;min-width:0">
+            <h2 style="font-size:22px;margin:0">${esc(v.name)}</h2>
+            <p style="margin:4px 0 8px">${esc(catIcon(v.category_id))} ${esc(catName(v.category_id) || "General")}
+              ${v.vendor_type ? " · " + (v.vendor_type === "import" ? "Import" : "Local") : ""}
+              ${v.is_verified ? ' · <span class="badge gold">✓ Verified</span>' : ""}</p>
+            <div>${Number(v.rating_avg) > 0
+              ? `${stars(v.rating_avg)} <b style="color:var(--gold)">${Number(v.rating_avg).toFixed(1)}</b> <span class="small">(${v.review_count} review${v.review_count===1?"":"s"})</span>`
+              : `<span class="small">No reviews yet — be the first!</span>`}</div>
+          </div>
+          <button class="iconbtn ${savedIds.has(v.id)?'on':''}" onclick="toggleSave('${v.id}',this)">${ICONS.bookmark}</button>
+        </div>
+        ${v.description ? `<p style="margin-top:16px;position:relative;z-index:1">${esc(v.description)}</p>` : ""}
+      </section>
+
+      <div class="card">
+        ${v.address ? `<div class="kv"><span class="k">📍 Address</span><span class="v">${esc(v.address)}${v.area ? ", " + esc(v.area) : ""}${v.city ? ", " + esc(v.city) : ""}</span></div>` : ""}
+        ${v.website ? `<div class="kv"><span class="k">🌐 Website</span><span class="v"><a href="${esc(/^https?:\/\//i.test(v.website) ? v.website : "https://" + v.website)}" target="_blank" rel="noopener" style="color:var(--mint)">${esc(v.website)}</a></span></div>` : ""}
+        <div class="kv"><span class="k">Added on</span><span class="v">${fmtDate(v.created_at)}</span></div>
+      </div>
+
+      <h3 class="sec"><span class="bar"></span>Contacts</h3>
+      <div class="card" style="padding:4px 16px">
+        ${contacts.length ? contacts.map(c => contactRow(c)).join("") :
+          `<div class="empty" style="padding:24px"><h4>No contacts yet</h4><p>Contact persons will appear here.</p></div>`}
+      </div>
+
+      ${Object.keys(ITEM_LABELS).filter(t => grouped[t] && grouped[t].length).map(t => `
+        <h3 class="sec"><span class="bar"></span>${ITEM_LABELS[t]}</h3>
+        <div class="card" style="padding:4px 16px">${grouped[t].map(it => `
+          <div class="itemrow"><span class="dot"></span><div>
+            <b>${esc(it.name)}</b>${it.brand ? ` <span class="badge grey">${esc(it.brand)}</span>` : ""}
+            ${it.unit ? ` <span class="small">· per ${esc(it.unit)}</span>` : ""}
+            ${it.description ? `<div class="sub">${esc(it.description)}</div>` : ""}
+            ${it.source_name ? `<div class="sub">Source: ${esc(it.source_name)}${it.source_location ? " · " + esc(it.source_location) : ""}</div>` : ""}
+          </div></div>`).join("")}</div>`).join("")}
+
+      ${v.visiting_card_path ? `
+      <h3 class="sec"><span class="bar"></span>Visiting Card</h3>
+      <div class="card" id="cardBox"><div class="loading" style="padding:18px">Loading card…</div></div>` : ""}
+
+      <h3 class="sec"><span class="bar"></span>Reviews (${reviews.length})</h3>
+      <div class="card">
+        ${reviews.length ? reviews.map(r => `
+          <div class="review"><div class="head">
+            <div class="avatar">${esc(initials(reviewerNames[r.user_id] || (r.user_id === profile.id ? (profile.full_name || "You") : "Member")))}</div>
+            <div><b>${esc(r.user_id === profile.id ? "You" : (reviewerNames[r.user_id] || "Verified member"))}</b>
+              <div class="small">${fmtDate(r.created_at)}${r.is_verified_purchase ? " · Verified purchase" : ""}</div></div>
+            <span style="margin-left:auto">${stars(r.rating)}</span></div>
+            ${(r.quality_rating || r.delivery_rating) ? `<div class="small">${r.quality_rating ? "Quality ★" + r.quality_rating : ""}${r.quality_rating && r.delivery_rating ? " · " : ""}${r.delivery_rating ? "Delivery ★" + r.delivery_rating : ""}</div>` : ""}
+            ${r.review_text ? `<p>${esc(r.review_text)}</p>` : ""}
+          </div>`).join("") :
+          `<div class="empty" style="padding:22px"><div class="big">⭐</div><h4>No reviews yet</h4>
+           <p>Share your experience to help other members.</p></div>`}
+        <button class="btn primary block" style="margin-top:14px" onclick="reviewSheet('${v.id}', ${myReview ? myReview.rating : 0}, ${JSON.stringify(myReview ? (myReview.review_text||"") : "").replace(/"/g,"&quot;")})">
+          ${myReview ? "✏️ Edit My Review" : "⭐ Write a Review"}</button>
+      </div>
+
+      ${canEdit || isAdmin() ? `
+      <div style="display:flex;gap:10px;margin-top:16px">
+        ${canEdit ? `<button class="btn" style="flex:1" onclick="go('editVendor','${v.id}')">✏️ Edit Vendor</button>` : ""}
+        ${isAdmin() ? `<button class="btn danger" style="flex:1" onclick="deleteVendor('${v.id}', ${JSON.stringify(v.name).replace(/"/g,"&quot;")})">🗑 Delete Vendor</button>` : ""}
+      </div>
+      ${!canEdit && isAdmin() ? "" : ""}` : ""}`;
+    if (v.visiting_card_path) loadCardImage(v.visiting_card_path);
+  } catch(e){ app.innerHTML = errBox(e); }
+}
+function contactRow(c){
+  const digits = String(c.mobile || "").replace(/[^\d+]/g,"");
+  const waDigits = digits.replace(/^\+/,"").replace(/^0/,"880");
+  return `<div class="contact">
+    <div class="avatar" style="width:44px;height:44px;flex-basis:44px;font-size:17px">${esc(initials(c.name || "Contact"))}</div>
+    <div class="info"><b>${esc(c.name || "Contact person")}${c.is_primary ? ' <span class="badge">Primary</span>' : ""}</b>
+      <span>${esc([c.designation, c.mobile, c.email].filter(Boolean).join(" · "))}</span></div>
+    <div class="actbtns">
+      ${c.mobile ? `<a href="tel:${esc(digits)}" title="Call">${ICONS.phone}</a>
+                    <a class="wa" href="https://wa.me/${esc(waDigits)}" target="_blank" rel="noopener" title="WhatsApp">${ICONS.wa}</a>` : ""}
+      ${c.email ? `<a class="mail" href="mailto:${esc(c.email)}" title="Email">${ICONS.mail}</a>` : ""}
+    </div></div>`;
+}
+async function loadCardImage(path){
+  const box = $("#cardBox"); if (!box) return;
+  try {
+    const d = await api("/storage/v1/object/sign/visiting-cards/" + path.split("/").map(encodeURIComponent).join("/"), {
+      method:"POST", body: JSON.stringify({expiresIn: 3600})
+    });
+    const url = SUPABASE_URL + "/storage/v1" + d.signedURL;
+    box.innerHTML = `<img class="cardimg" src="${esc(url)}" alt="Visiting card">
+      <a class="btn small" style="margin-top:12px" href="${esc(url)}" target="_blank" rel="noopener">Open Full Size</a>`;
+  } catch(e){
+    box.innerHTML = `<p class="small">Could not load the visiting card image. ${esc(e.message)}</p>`;
+  }
+}
+function reviewSheet(vendorId, rating, text){
+  let picked = rating || 0;
+  openSheet(`<h3>${rating ? "Edit Your Review" : "Write a Review"}</h3>
+    <p class="sub">Your rating helps other members choose trusted vendors.</p>
+    <div class="ratepick" id="ratePick">${[1,2,3,4,5].map(n =>
+      `<button type="button" data-n="${n}" class="${n<=picked?'on':''}">★</button>`).join("")}</div>
+    <label class="f"><span>Your review</span>
+      <textarea id="rvText" rows="4" placeholder="How was the quality, price and delivery?">${esc(text || "")}</textarea></label>
+    <button class="btn primary block" id="rvBtn">Submit Review</button>`);
+  document.querySelectorAll("#ratePick button").forEach(b => b.onclick = () => {
+    picked = Number(b.dataset.n);
+    document.querySelectorAll("#ratePick button").forEach(x =>
+      x.classList.toggle("on", Number(x.dataset.n) <= picked));
+  });
+  $("#rvBtn").onclick = async () => {
+    if (!picked){ toast("Please tap the stars to give a rating.", true); return; }
+    const btn = $("#rvBtn"); btn.disabled = true; btn.textContent = "Submitting…";
+    try {
+      await api("/rest/v1/reviews?on_conflict=vendor_id,user_id", {
+        method:"POST",
+        headers:{"Prefer":"resolution=merge-duplicates,return=representation"},
+        body: JSON.stringify({vendor_id:vendorId, user_id:profile.id, rating:picked,
+                              review_text: $("#rvText").value.trim() || null})
+      });
+      audit("review","reviews",vendorId,{rating:picked});
+      closeSheet(); toast("Thank you! Your review is published.");
+      viewVendor(vendorId);
+    } catch(e){ toast(e.message, true); btn.disabled = false; btn.textContent = "Submit Review"; }
+  };
+}
+function deleteVendor(id, name){
+  confirmSheet("Delete this vendor?",
+    `"${name}" and its contacts, items and reviews will be permanently deleted. This cannot be undone.`,
+    "Delete Permanently", async () => {
+      try {
+        await restWrite("DELETE","vendors",undefined,"id=eq." + id);
+        audit("delete","vendors",id,{name});
+        toast("Vendor deleted.");
+        go("vendors");
+      } catch(e){ toast(e.message, true); }
+    }, true);
+}
+/* ================= Add / Edit Vendor ================= */
+let formState = null;
+async function viewVendorForm(editId){
+  if (!isApproved()) return go("login");
+  loading(editId ? "Loading vendor…" : "Preparing form…");
+  try {
+    await loadCategories();
+    let v = {name:"",category_id:"",vendor_type:"",description:"",address:"",area:"",city:"Dhaka",website:"",is_verified:false,visiting_card_path:null};
+    let contacts = [{name:"",designation:"",mobile:"",email:"",is_primary:true}];
+    let items = [{item_type:"product",name:"",brand:"",unit:"",description:"",source_name:"",source_location:""}];
+    if (editId){
+      const [vs, cs, is] = await Promise.all([
+        rest("vendors","id=eq." + editId + "&select=*"),
+        rest("vendor_contacts","vendor_id=eq." + editId + "&select=*&order=is_primary.desc,created_at.asc"),
+        rest("vendor_items","vendor_id=eq." + editId + "&select=*&is_active=eq.true&order=item_type,name")
+      ]);
+      if (!vs || !vs[0]){ toast("Vendor not found.", true); return go("vendors"); }
+      v = vs[0];
+      if (!(isAdmin() || v.created_by === profile.id)){ toast("Only the member who added this vendor (or Super Admin) can edit it.", true); return go("vendors"); }
+      contacts = cs.length ? cs : contacts;
+      items = is.length ? is : items;
+    }
+    formState = {editId: editId || null, vendor: v, contacts, items,
+                 removedContacts: [], removedItems: [], cardFile: null};
+    renderVendorForm();
+  } catch(e){ app.innerHTML = errBox(e); }
+}
+function renderVendorForm(){
+  const f = formState, v = f.vendor;
+  app.innerHTML = `
+    ${f.editId ? backBtn : ""}
+    <h3 class="sec" style="margin-top:16px"><span class="bar"></span>${f.editId ? "Edit Vendor" : "Add New Vendor"}</h3>
+
+    <div class="card" style="margin-bottom:14px">
+      <b>📇 Visiting Card Scan</b>
+      <p class="small" style="margin:6px 0 12px">Upload or photograph a visiting card. We will try to read the text and fill the form — please check and correct everything before saving.</p>
+      <input type="file" id="cardFile" accept="image/*" style="display:none">
+      <div style="display:flex;gap:9px;flex-wrap:wrap">
+        <button class="btn small primary" onclick="document.getElementById('cardFile').click()">📷 Scan / Upload Card</button>
+        <span class="small" id="cardStatus" style="align-self:center">${v.visiting_card_path ? "A card image is already saved. Upload to replace it." : "No card uploaded yet."}</span>
+      </div>
+      <div id="ocrBox"></div>
+    </div>
+
+    <form id="vendorForm" class="card">
+      <label class="f"><span>Vendor / Company Name <span class="req">*</span></span>
+        <input type="text" id="vfName" required value="${esc(v.name)}" placeholder="e.g. ABC Traders"></label>
+      <div class="row2">
+        <label class="f"><span>Category <span class="req">*</span></span>
+          <select id="vfCategory" required>
+            <option value="">Select category…</option>
+            ${categories.map(c => `<option value="${c.id}" ${v.category_id===c.id?"selected":""}>${esc(c.icon||"")} ${esc(c.name)}</option>`).join("")}
+          </select></label>
+        <label class="f"><span>Vendor Type</span>
+          <select id="vfType">
+            <option value="" ${!v.vendor_type?"selected":""}>Not specified</option>
+            <option value="local" ${v.vendor_type==="local"?"selected":""}>Local</option>
+            <option value="import" ${v.vendor_type==="import"?"selected":""}>Import</option>
+          </select></label>
+      </div>
+      <label class="f"><span>Description</span>
+        <textarea id="vfDesc" rows="3" placeholder="What does this vendor supply? Speciality, brands, delivery area…">${esc(v.description||"")}</textarea></label>
+      <label class="f"><span>Address</span>
+        <input type="text" id="vfAddress" value="${esc(v.address||"")}" placeholder="Shop / office address"></label>
+      <div class="row2">
+        <label class="f"><span>Area</span>
+          <input type="text" id="vfArea" value="${esc(v.area||"")}" placeholder="e.g. Nawabpur, Motijheel"></label>
+        <label class="f"><span>City</span>
+          <input type="text" id="vfCity" value="${esc(v.city||"Dhaka")}"></label>
+      </div>
+      <label class="f"><span>Website / Facebook Page</span>
+        <input type="text" id="vfWebsite" value="${esc(v.website||"")}" placeholder="www.example.com"></label>
+      ${isAdmin() ? `<label class="f" style="display:flex;gap:10px;align-items:center;font-size:14px;color:var(--text)">
+        <input type="checkbox" id="vfVerified" ${v.is_verified?"checked":""} style="width:20px;height:20px;accent-color:#2dff8f">
+        Mark as Verified Vendor</label>` : ""}
+
+      <h3 class="sec"><span class="bar"></span>Contact Persons</h3>
+      <div id="contactRows"></div>
+      <button type="button" class="btn small" onclick="addContactRow()">+ Add Contact</button>
+
+      <h3 class="sec"><span class="bar"></span>Products / Goods / Materials / Services / Sources</h3>
+      <div id="itemRows"></div>
+      <button type="button" class="btn small" onclick="addItemRow()">+ Add Item</button>
+
+      <button class="btn primary block" id="vfBtn" type="submit" style="margin-top:22px">
+        ${f.editId ? "Save Changes" : "Add Vendor"}</button>
+      <p class="small" style="text-align:center;margin:12px 0 0">Only the Super Admin can delete vendor data. Please enter correct information.</p>
+    </form>`;
+  renderContactRows(); renderItemRows();
+  $("#cardFile").onchange = e => { if (e.target.files[0]) handleCardFile(e.target.files[0]); };
+  $("#vendorForm").onsubmit = saveVendor;
+}
+function syncFormState(){
+  document.querySelectorAll("[data-contact]").forEach(row => {
+    const i = Number(row.dataset.contact), c = formState.contacts[i]; if (!c) return;
+    c.name = row.querySelector(".c-name").value;
+    c.designation = row.querySelector(".c-desig").value;
+    c.mobile = row.querySelector(".c-mobile").value;
+    c.email = row.querySelector(".c-email").value;
+    c.is_primary = row.querySelector(".c-primary").checked;
+  });
+  document.querySelectorAll("[data-item]").forEach(row => {
+    const i = Number(row.dataset.item), it = formState.items[i]; if (!it) return;
+    it.item_type = row.querySelector(".i-type").value;
+    it.name = row.querySelector(".i-name").value;
+    it.brand = row.querySelector(".i-brand").value;
+    it.unit = row.querySelector(".i-unit").value;
+    it.description = row.querySelector(".i-desc").value;
+    it.source_name = row.querySelector(".i-src").value;
+    it.source_location = row.querySelector(".i-srcloc").value;
+  });
+}
+function renderContactRows(){
+  $("#contactRows").innerHTML = formState.contacts.map((c,i) => `
+    <div class="dynrow" data-contact="${i}">
+      <div class="head"><b>Contact ${i+1}${c.is_primary ? " · Primary" : ""}</b>
+        ${formState.contacts.length > 1 ? `<button type="button" class="remove" onclick="removeContactRow(${i})">Remove</button>` : ""}</div>
+      <div class="row2">
+        <label class="f"><span>Person Name</span><input type="text" class="c-name" value="${esc(c.name||"")}" placeholder="Full name"></label>
+        <label class="f"><span>Designation</span><input type="text" class="c-desig" value="${esc(c.designation||"")}" placeholder="e.g. Sales Manager"></label>
+      </div>
+      <div class="row2">
+        <label class="f"><span>Mobile (Call / WhatsApp)</span><input type="tel" class="c-mobile" value="${esc(c.mobile||"")}" placeholder="01XXXXXXXXX"></label>
+        <label class="f"><span>Email</span><input type="email" class="c-email" value="${esc(c.email||"")}" placeholder="name@company.com"></label>
+      </div>
+      <label style="display:flex;gap:9px;align-items:center;font-size:13.5px;color:var(--muted)">
+        <input type="checkbox" class="c-primary" ${c.is_primary?"checked":""} style="width:18px;height:18px;accent-color:#2dff8f"> Primary contact</label>
+    </div>`).join("");
+}
+function renderItemRows(){
+  $("#itemRows").innerHTML = formState.items.map((it,i) => `
+    <div class="dynrow" data-item="${i}">
+      <div class="head"><b>Item ${i+1}</b>
+        ${formState.items.length > 1 ? `<button type="button" class="remove" onclick="removeItemRow(${i})">Remove</button>` : ""}</div>
+      <div class="row2">
+        <label class="f"><span>Type</span>
+          <select class="i-type">${Object.keys(ITEM_LABELS).map(t =>
+            `<option value="${t}" ${it.item_type===t?"selected":""}>${ITEM_LABELS[t].replace(/s$/,"")}</option>`).join("")}</select></label>
+        <label class="f"><span>Name <span class="req">*</span></span>
+          <input type="text" class="i-name" value="${esc(it.name||"")}" placeholder="e.g. Kraft Paper 300 GSM"></label>
+      </div>
+      <div class="row2">
+        <label class="f"><span>Brand</span><input type="text" class="i-brand" value="${esc(it.brand||"")}"></label>
+        <label class="f"><span>Unit</span><input type="text" class="i-unit" value="${esc(it.unit||"")}" placeholder="kg / pcs / carton"></label>
+      </div>
+      <label class="f"><span>Description</span><input type="text" class="i-desc" value="${esc(it.description||"")}" placeholder="Size, quality, MOQ, price note…"></label>
+      <div class="row2">
+        <label class="f"><span>Source Name</span><input type="text" class="i-src" value="${esc(it.source_name||"")}" placeholder="Where it comes from"></label>
+        <label class="f"><span>Source Location</span><input type="text" class="i-srcloc" value="${esc(it.source_location||"")}" placeholder="Country / market"></label>
+      </div>
+    </div>`).join("");
+}
+function addContactRow(){ syncFormState(); formState.contacts.push({name:"",designation:"",mobile:"",email:"",is_primary:false}); renderContactRows(); }
+function addItemRow(){ syncFormState(); formState.items.push({item_type:"product",name:"",brand:"",unit:"",description:"",source_name:"",source_location:""}); renderItemRows(); }
+function removeContactRow(i){
+  syncFormState();
+  const [gone] = formState.contacts.splice(i,1);
+  if (gone && gone.id) formState.removedContacts.push(gone.id);
+  renderContactRows();
+}
+function removeItemRow(i){
+  syncFormState();
+  const [gone] = formState.items.splice(i,1);
+  if (gone && gone.id) formState.removedItems.push(gone.id);
+  renderItemRows();
+}
+async function saveVendor(e){
+  e.preventDefault();
+  syncFormState();
+  const btn = $("#vfBtn"); btn.disabled = true; btn.textContent = "Saving…";
+  const f = formState;
+  try {
+    const payload = {
+      name: $("#vfName").value.trim(),
+      category_id: $("#vfCategory").value || null,
+      vendor_type: $("#vfType").value || null,
+      description: $("#vfDesc").value.trim() || null,
+      address: $("#vfAddress").value.trim() || null,
+      area: $("#vfArea").value.trim() || null,
+      city: $("#vfCity").value.trim() || "Dhaka",
+      website: $("#vfWebsite").value.trim() || null
+    };
+    if (isAdmin() && $("#vfVerified")) payload.is_verified = $("#vfVerified").checked;
+    if (!payload.name) throw new Error("Vendor name is required.");
+    if (!payload.category_id) throw new Error("Please select a category.");
+
+    let vendorId = f.editId;
+    if (vendorId){
+      payload.updated_by = profile.id;
+      await restWrite("PATCH","vendors",payload,"id=eq." + vendorId);
+    } else {
+      payload.created_by = profile.id;
+      payload.updated_by = profile.id;
+      const rows = await restWrite("POST","vendors",payload);
+      vendorId = rows[0].id;
+    }
+
+    /* Visiting card upload */
+    if (f.cardFile){
+      btn.textContent = "Uploading visiting card…";
+      const ext = (f.cardFile.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g,"") || "jpg";
+      const path = vendorId + "/card-" + Date.now() + "." + ext;
+      const up = await fetch(SUPABASE_URL + "/storage/v1/object/visiting-cards/" + path, {
+        method:"POST",
+        headers:{"apikey":SUPABASE_KEY,"Authorization":"Bearer " + session.access_token,
+                 "Content-Type": f.cardFile.type || "image/jpeg","x-upsert":"true"},
+        body: f.cardFile
+      });
+      if (!up.ok) throw new Error("Vendor saved, but the visiting card upload failed. You can edit the vendor and upload again.");
+      await restWrite("PATCH","vendors",{visiting_card_path:path},"id=eq." + vendorId);
+    }
+
+    /* Contacts: insert new, update existing, delete removed (Super Admin only in DB) */
+    let deleteBlocked = false;
+    for (const c of f.contacts){
+      if (!c.name.trim() && !c.mobile.trim() && !c.email.trim()) continue;
+      const body = {vendor_id:vendorId, name:c.name.trim()||null, designation:c.designation.trim()||null,
+                    mobile:c.mobile.trim()||null, email:c.email.trim()||null, is_primary:!!c.is_primary};
+      if (c.id) await restWrite("PATCH","vendor_contacts",body,"id=eq." + c.id);
+      else await restWrite("POST","vendor_contacts",body);
+    }
+    for (const id of f.removedContacts){
+      const r = await restWrite("DELETE","vendor_contacts",undefined,"id=eq." + id);
+      if (!r || !r.length) deleteBlocked = true;
+    }
+    /* Items */
+    for (const it of f.items){
+      if (!it.name.trim()) continue;
+      const body = {vendor_id:vendorId, item_type:it.item_type, name:it.name.trim(),
+                    brand:it.brand.trim()||null, unit:it.unit.trim()||null,
+                    description:it.description.trim()||null, source_name:it.source_name.trim()||null,
+                    source_location:it.source_location.trim()||null, is_active:true};
+      if (it.id) await restWrite("PATCH","vendor_items",body,"id=eq." + it.id);
+      else { body.created_by = profile.id; await restWrite("POST","vendor_items",body); }
+    }
+    for (const id of f.removedItems){
+      if (isAdmin()){
+        await restWrite("DELETE","vendor_items",undefined,"id=eq." + id);
+      } else {
+        /* Non-admins cannot delete rows (database rule) — deactivate instead. */
+        await restWrite("PATCH","vendor_items",{is_active:false},"id=eq." + id);
+      }
+    }
+    audit(f.editId ? "update" : "create","vendors",vendorId,{name:payload.name});
+    toast(f.editId ? "Vendor updated successfully." : "Vendor added successfully!");
+    if (deleteBlocked) toast("Note: removed contacts can only be deleted by the Super Admin.", true);
+    navStack = [];
+    currentNav = "vendors"; renderNav();
+    pushView(() => viewVendor(vendorId));
+  } catch(err){
+    toast(err.message, true);
+    btn.disabled = false; btn.textContent = f.editId ? "Save Changes" : "Add Vendor";
+  }
+}
+/* ---- Visiting card OCR (progressive enhancement) ---- */
+async function handleCardFile(file){
+  formState.cardFile = file;
+  $("#cardStatus").textContent = "Card selected: " + file.name;
+  const box = $("#ocrBox");
+  box.innerHTML = `<div class="loading" style="padding:16px"><div class="spinner"></div>Reading card text… (first time may take a while)</div>`;
+  try {
+    if (!window.Tesseract){
+      await new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        s.onload = resolve; s.onerror = () => reject(new Error("ocr-unavailable"));
+        document.head.appendChild(s);
+      });
+    }
+    const { data } = await window.Tesseract.recognize(file, "eng");
+    const text = (data && data.text || "").trim();
+    if (!text) throw new Error("no-text");
+    applyOcrText(text);
+    box.innerHTML = `<div class="banner info">✅ Card text read. Please check the filled fields below and correct anything wrong before saving.</div>
+      <label class="f"><span>Extracted text (for reference)</span>
+      <textarea rows="5" readonly>${esc(text)}</textarea></label>`;
+  } catch(e){
+    box.innerHTML = `<div class="banner">⚠️ Automatic card reading is not available right now (internet or image quality).
+      No problem — the card image will still be saved with the vendor. Please type the details manually below.</div>`;
+  }
+}
+function applyOcrText(text){
+  const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
+  const email = (text.match(/[\w.+-]+@[\w-]+\.[\w.]+/) || [])[0];
+  const phones = text.match(/(?:\+?880|0)?1[3-9]\d{8}/g) || text.match(/\+?\d[\d\s-]{7,}\d/g) || [];
+  const website = (text.match(/(?:www\.)[\w-]+\.[\w.]+/i) || [])[0];
+  syncFormState();
+  const nameEl = $("#vfName");
+  if (nameEl && !nameEl.value.trim() && lines.length) nameEl.value = lines[0].slice(0, 80);
+  if (website && !$("#vfWebsite").value.trim()) $("#vfWebsite").value = website;
+  const addrLine = lines.find(l => /(road|rd\.|street|st\.|avenue|dhaka|market|plaza|floor|house|holding)/i.test(l));
+  if (addrLine && !$("#vfAddress").value.trim()) $("#vfAddress").value = addrLine.slice(0, 140);
+  let c = formState.contacts.find(c => !c.name && !c.mobile && !c.email) || formState.contacts[0];
+  if (c){
+    if (email && !c.email) c.email = email;
+    if (phones[0] && !c.mobile) c.mobile = phones[0].replace(/[\s-]/g,"");
+    const personLine = lines.find(l => /^[A-Z][a-z]+(\s+[A-Z][a-z]+){1,3}$/.test(l) && l !== lines[0]);
+    if (personLine && !c.name) c.name = personLine;
+    renderContactRows();
+  }
+}
+/* ================= Super Admin ================= */
+let adminTab = "requests";
+async function viewAdmin(tab){
+  if (!isAdmin()){ toast("Super Admin access only.", true); return go("profile"); }
+  if (tab) adminTab = tab;
+  loading("Loading admin panel…");
+  try {
+    const [requests, profiles] = await Promise.all([
+      rest("access_requests","select=*&order=created_at.desc&limit=200"),
+      rest("profiles","select=*&order=created_at.asc&limit=500")
+    ]);
+    await loadCategories();
+    const pendingReq = requests.filter(r => r.status === "pending").length;
+    const pendingUsers = profiles.filter(p => p.role === "pending").length;
+    app.innerHTML = `
+      <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Super Admin Panel</h3>
+      <div class="stats">
+        <div class="stat"><b>${pendingReq}</b><span>Pending Requests</span></div>
+        <div class="stat"><b>${pendingUsers}</b><span>Pending Users</span></div>
+        <div class="stat"><b>${profiles.filter(p=>p.role==="approved"||p.role==="super_admin").length}</b><span>Approved Users</span></div>
+      </div>
+      <div class="tabs">
+        ${[["requests","Access Requests"],["users","Users"],["categories","Categories"],["backup","Backup"]]
+          .map(([k,l]) => `<button class="${adminTab===k?'on':''}" onclick="viewAdmin('${k}')">${l}</button>`).join("")}
+      </div>
+      <div id="adminBody"></div>`;
+    ({requests:() => adminRequests(requests, profiles),
+      users:() => adminUsers(profiles),
+      categories:adminCategories,
+      backup:adminBackup}[adminTab])();
+  } catch(e){ app.innerHTML = errBox(e); }
+}
+function adminRequests(requests, profiles){
+  window._adminRequests = requests;
+  const el = $("#adminBody");
+  el.innerHTML = requests.length ? `<div class="vlist">${requests.map(r => {
+    const match = profiles.find(p => (p.email||"").toLowerCase() === r.email.toLowerCase());
+    return `<div class="card">
+      <div style="display:flex;gap:10px;align-items:flex-start">
+        <div class="avatar">${esc(initials(r.full_name))}</div>
+        <div style="flex:1;min-width:0"><b>${esc(r.full_name)}</b>
+          <div class="small" style="word-break:break-all">${esc(r.email)}${r.mobile ? " · " + esc(r.mobile) : ""}</div>
+          <div class="small">${esc(r.company || "")}${r.company ? " · " : ""}${fmtDate(r.created_at)}</div></div>
+        <span class="badge ${r.status==="approved"?"":r.status==="rejected"?"red":"gold"}">${esc(r.status)}</span>
+      </div>
+      ${r.reason ? `<p class="small" style="margin:11px 0 0;line-height:1.55">“${esc(r.reason)}”</p>` : ""}
+      <p class="small" style="margin:9px 0 0">${match
+        ? `Account found — current role: <b>${esc(match.role)}</b>. Approving will grant access immediately.`
+        : `No account with this email yet. After approval, ask them to sign up with this exact email, then approve them in the Users tab.`}</p>
+      ${r.status === "pending" ? `<div style="display:flex;gap:9px;margin-top:13px">
+        <button class="btn primary small" style="flex:1" onclick="reviewRequest('${r.id}','approved')">✓ Approve</button>
+        <button class="btn danger small" style="flex:1" onclick="reviewRequest('${r.id}','rejected')">✕ Reject</button>
+      </div>` : ""}
+    </div>`;
+  }).join("")}</div>` : `
+    <div class="card empty"><div class="big">📥</div><h4>No access requests</h4>
+    <p>New requests from the Request Access form will appear here.</p></div>`;
+}
+async function reviewRequest(id, status){
+  const req = (window._adminRequests || []).find(r => r.id === id);
+  const email = req ? req.email : "";
+  try {
+    await restWrite("PATCH","access_requests",
+      {status, reviewed_by:profile.id, reviewed_at:new Date().toISOString()},"id=eq." + id);
+    if (status === "approved"){
+      const rows = await rest("profiles","email=ilike." + encodeURIComponent(email) + "&select=id,role");
+      if (rows && rows[0] && rows[0].role !== "super_admin"){
+        await restWrite("PATCH","profiles",{role:"approved",is_active:true},"id=eq." + rows[0].id);
+        toast("Approved! The user now has full access.");
+      } else {
+        toast("Request approved. Ask them to sign up with this email, then approve in Users tab.");
+      }
+    } else toast("Request rejected.");
+    audit("access_" + status,"access_requests",id,{email});
+    viewAdmin("requests");
+  } catch(e){ toast(e.message, true); }
+}
+function adminUsers(profiles){
+  const el = $("#adminBody");
+  el.innerHTML = `<div class="vlist">${profiles.map(p => `
+    <div class="card">
+      <div style="display:flex;gap:11px;align-items:center">
+        <div class="avatar">${esc(initials(p.full_name || p.email))}</div>
+        <div style="flex:1;min-width:0"><b>${esc(p.full_name || "Member")}</b>
+          <div class="small" style="word-break:break-all">${esc(p.email || "")}</div>
+          <div class="small">${esc(p.company || "")}${p.mobile ? " · " + esc(p.mobile) : ""} · joined ${fmtDate(p.created_at)}</div></div>
+        <span class="badge ${p.role==="super_admin"?"gold":p.role==="approved"?"":p.role==="rejected"?"red":"grey"}">${esc(p.role.replace("_"," "))}</span>
+      </div>
+      ${p.id === profile.id ? `<p class="small" style="margin:11px 0 0">This is you (Super Admin).</p>` : `
+      <div style="display:flex;gap:9px;margin-top:13px;flex-wrap:wrap;align-items:center">
+        <select class="inline" id="role-${p.id}">
+          ${["pending","approved","rejected"].map(r =>
+            `<option value="${r}" ${p.role===r?"selected":""}>${r[0].toUpperCase()+r.slice(1)}</option>`).join("")}
+        </select>
+        <button class="btn small primary" onclick="setUserRole('${p.id}')">Apply Role</button>
+        <button class="btn small ${p.is_active?'danger':''}" onclick="toggleUserActive('${p.id}',${p.is_active})">
+          ${p.is_active ? "Deactivate" : "Activate"}</button>
+        ${!p.is_active ? '<span class="badge red">Inactive</span>' : ""}
+      </div>`}
+    </div>`).join("")}</div>`;
+}
+async function setUserRole(id){
+  const role = document.getElementById("role-" + id).value;
+  try {
+    await restWrite("PATCH","profiles",{role},"id=eq." + id);
+    audit("role_change","profiles",id,{role});
+    toast("User role updated to " + role + ".");
+    viewAdmin("users");
+  } catch(e){ toast(e.message, true); }
+}
+async function toggleUserActive(id, currentlyActive){
+  try {
+    await restWrite("PATCH","profiles",{is_active:!currentlyActive},"id=eq." + id);
+    audit(currentlyActive ? "deactivate" : "activate","profiles",id,{});
+    toast(currentlyActive ? "User deactivated." : "User activated.");
+    viewAdmin("users");
+  } catch(e){ toast(e.message, true); }
+}
+function adminCategories(){
+  const el = $("#adminBody");
+  el.innerHTML = `
+    <form class="card" id="catForm" style="margin-bottom:14px">
+      <b>Add New Category</b>
+      <div class="row2" style="margin-top:13px">
+        <label class="f"><span>Category Name <span class="req">*</span></span>
+          <input type="text" id="ncName" required placeholder="e.g. Electrical Items"></label>
+        <label class="f"><span>Icon (emoji)</span>
+          <input type="text" id="ncIcon" placeholder="🔌" maxlength="4"></label>
+      </div>
+      <div class="row2">
+        <label class="f"><span>Kind</span>
+          <select id="ncKind"><option value="both">Products & Services</option>
+            <option value="product">Product</option><option value="goods">Goods</option>
+            <option value="service">Service</option></select></label>
+        <label class="f"><span>Sort Order</span>
+          <input type="text" id="ncSort" inputmode="numeric" value="${categories.length + 1}"></label>
+      </div>
+      <button class="btn primary block" type="submit" id="ncBtn">Add Category</button>
+    </form>
+    <div class="card" style="padding:4px 16px">
+      ${categories.map(c => `<div class="kv"><span class="k">${esc(c.icon||"🏢")} ${esc(c.name)}</span>
+        <span class="v"><span class="badge grey">${esc(c.kind||"both")}</span>
+        <button class="remove" style="margin-left:10px" onclick="deactivateCategory('${c.id}',${JSON.stringify(c.name).replace(/"/g,"&quot;")})">Deactivate</button></span></div>`).join("")}
+    </div>`;
+  $("#catForm").onsubmit = async e => {
+    e.preventDefault();
+    const btn = $("#ncBtn"); btn.disabled = true; btn.textContent = "Adding…";
+    try {
+      const name = $("#ncName").value.trim();
+      await restWrite("POST","categories",{
+        name, slug: slugify(name), kind: $("#ncKind").value,
+        icon: $("#ncIcon").value.trim() || "🏢",
+        sort_order: parseInt($("#ncSort").value,10) || 99,
+        created_by: profile.id
+      });
+      audit("create","categories",null,{name});
+      toast("Category added.");
+      viewAdmin("categories");
+    } catch(err){ toast(err.message, true); btn.disabled = false; btn.textContent = "Add Category"; }
+  };
+}
+function deactivateCategory(id, name){
+  confirmSheet("Deactivate category?",
+    `"${name}" will be hidden from guests and members. Vendors in it are not deleted.`,
+    "Deactivate", async () => {
+      try {
+        await restWrite("PATCH","categories",{is_active:false},"id=eq." + id);
+        audit("deactivate","categories",id,{name});
+        toast("Category deactivated.");
+        viewAdmin("categories");
+      } catch(e){ toast(e.message, true); }
+    }, true);
+}
+function adminBackup(){
+  $("#adminBody").innerHTML = `
+    <div class="card empty">
+      <div class="big">💾</div><h4>Download Backup</h4>
+      <p>Download all vendors, contacts, items, categories and reviews as a JSON file.
+      Keep it somewhere safe — the free database has no automatic backups.</p>
+      <button class="btn gold" id="bkBtn" onclick="downloadBackup()">⬇ Download Backup (JSON)</button>
+    </div>`;
+}
+async function downloadBackup(){
+  const btn = $("#bkBtn"); btn.disabled = true; btn.textContent = "Preparing backup…";
+  try {
+    const [cats, vendors, contacts, items, reviews] = await Promise.all([
+      rest("categories","select=*&order=sort_order"),
+      rest("vendors","select=*&order=created_at"),
+      rest("vendor_contacts","select=*&order=created_at"),
+      rest("vendor_items","select=*&order=created_at"),
+      rest("reviews","select=*&order=created_at")
+    ]);
+    const data = {app:"VendorConnect", version:APP_VERSION_NAME,
+      exported_at:new Date().toISOString(), exported_by:profile.email,
+      categories:cats, vendors, vendor_contacts:contacts, vendor_items:items, reviews};
+    const blob = new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "vendorconnect-backup-" + new Date().toISOString().slice(0,10) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    audit("backup","vendors",null,{vendors:vendors.length});
+    toast("Backup downloaded (" + vendors.length + " vendors).");
+  } catch(e){ toast(e.message, true); }
+  btn.disabled = false; btn.textContent = "⬇ Download Backup (JSON)";
+}
+
+/* ================= Init ================= */
+(async function init(){
+  try {
+    const raw = localStorage.getItem(LS_SESSION);
+    if (raw){
+      session = JSON.parse(raw);
+      if (session && session.expires_at && session.expires_at < Date.now() + 60000){
+        if (!(await refreshSession())) clearSession();
+      }
+      if (session){
+        try { await loadProfile(); }
+        catch(e){ if (!profile) { /* keep session; profile retry on next action */ } }
+      }
+    }
+  } catch(e){ clearSession(); }
+  renderNav();
+  go("home");
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>

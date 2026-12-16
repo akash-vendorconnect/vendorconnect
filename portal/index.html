@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VendorConnect — Download</title>
+<meta name="description" content="Download VendorConnect for Android, or open the web app on iPhone and Windows. Find • Compare • Trust.">
+<meta name="theme-color" content="#061d16">
+<link rel="icon" href="icon-512.png">
+<style>
+  :root{
+    --bg:#061d16; --panel:rgba(255,255,255,.06); --border:rgba(125,255,196,.22);
+    --text:#eafff3; --muted:#9fd8bb; --neon:#2dff8f; --mint:#7dffc4; --gold:#ffd166;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(900px 500px at 80% -10%, rgba(45,255,143,.18), transparent 60%),
+      radial-gradient(700px 500px at -10% 110%, rgba(255,209,102,.10), transparent 60%),
+      var(--bg);
+    color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    min-height:100vh;padding:28px 18px 40px;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  header{text-align:center;margin-bottom:30px}
+  .logo{width:96px;height:96px;border-radius:24px;box-shadow:0 18px 40px rgba(0,0,0,.5),0 0 0 1px var(--border)}
+  h1{font-size:38px;letter-spacing:.5px;margin:16px 0 6px}
+  h1 .accent{color:var(--neon)}
+  .tagline{color:var(--gold);font-weight:600;letter-spacing:2px;font-size:13px;text-transform:uppercase}
+  .sub{color:var(--muted);margin-top:12px;line-height:1.6}
+  .detected{
+    display:none;margin:20px auto 0;max-width:560px;padding:12px 16px;border-radius:14px;
+    background:rgba(45,255,143,.12);border:1px solid var(--border);color:var(--mint);font-size:14px;
+  }
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:28px}
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:22px;
+    backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:12px;
+  }
+  .card.recommended{border-color:var(--neon);box-shadow:0 0 0 1px var(--neon),0 16px 36px rgba(0,0,0,.35)}
+  .badge{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+    color:var(--bg);background:var(--gold);border-radius:999px;padding:3px 10px;display:none}
+  .card.recommended .badge{display:inline-block}
+  .card h2{font-size:21px}
+  .card p,.card li{color:var(--muted);font-size:14px;line-height:1.6}
+  .card ol{padding-left:18px;display:flex;flex-direction:column;gap:4px}
+  .btn{
+    display:block;text-align:center;text-decoration:none;font-weight:700;border-radius:999px;
+    padding:14px 20px;background:linear-gradient(135deg,var(--mint),var(--neon));color:var(--bg);
+    margin-top:auto;
+  }
+  .btn.secondary{background:transparent;color:var(--mint);border:1px solid var(--border)}
+  .version{font-size:12px;color:var(--muted);text-align:center}
+  .qr{
+    margin-top:28px;background:var(--panel);border:1px solid var(--border);border-radius:20px;
+    padding:22px;display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:center;text-align:center;
+  }
+  .qr img{width:150px;height:150px;border-radius:12px;background:#fff;padding:8px}
+  .qr div{max-width:420px}
+  .qr h2{font-size:19px;margin-bottom:8px}
+  .qr p{color:var(--muted);font-size:14px;line-height:1.6}
+  footer{text-align:center;color:var(--muted);margin-top:34px;font-size:13px;line-height:1.7}
+  footer .credit{color:var(--mint);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="logo" src="icon-512.png" alt="VendorConnect logo">
+    <h1>Vendor<span class="accent">Connect</span></h1>
+    <div class="tagline">Find • Compare • Trust</div>
+    <p class="sub">Trusted vendor profiles, products, services and reviews —<br>
+    free on Android, iPhone and Windows.</p>
+    <div class="detected" id="detected"></div>
+  </header>
+
+  <div class="grid">
+    <section class="card" id="card-android">
+      <span class="badge">For your device</span>
+      <h2>Android</h2>
+      <p>Download the APK and install it directly — no Play Store needed.</p>
+      <ol>
+        <li>Tap <strong>Download APK</strong> below.</li>
+        <li>Open the downloaded <strong>VendorConnect.apk</strong> file.</li>
+        <li>If Android asks, allow <strong>“Install unknown apps”</strong> for your browser/files app, then tap Install.</li>
+        <li>Open VendorConnect and sign in, or browse categories as a guest.</li>
+      </ol>
+      <a class="btn" id="apkBtn" href="https://github.com/akash-vendorconnect/vendorconnect/releases/download/apk-latest/VendorConnect.apk">Download APK</a>
+      <div class="version" id="apkVersion">Version 1.0</div>
+    </section>
+
+    <section class="card" id="card-iphone">
+      <span class="badge">For your device</span>
+      <h2>iPhone</h2>
+      <p>Use the web app and add it to your Home Screen — it works like a full app, no App Store needed.</p>
+      <ol>
+        <li>Tap <strong>Open Web App</strong> below (in Safari).</li>
+        <li>Tap the <strong>Share</strong> button.</li>
+        <li>Tap <strong>Add to Home Screen</strong>, then Add.</li>
+        <li>Open VendorConnect from your Home Screen.</li>
+      </ol>
+      <a class="btn webapp-link" href="#">Open Web App</a>
+    </section>
+
+    <section class="card" id="card-windows">
+      <span class="badge">For your device</span>
+      <h2>Windows</h2>
+      <p>Open the web app in Edge or Chrome and install it as an app.</p>
+      <ol>
+        <li>Tap <strong>Open Web App</strong> below.</li>
+        <li>In Edge/Chrome, click the <strong>Install</strong> icon in the address bar (or menu → Apps → Install VendorConnect).</li>
+        <li>VendorConnect opens in its own window and gets a Start-menu icon.</li>
+      </ol>
+      <a class="btn webapp-link" href="#">Open Web App</a>
+      <a class="btn secondary" href="https://github.com/akash-vendorconnect/vendorconnect/releases/download/apk-latest/VendorConnect.apk">Android APK (for your phone)</a>
+    </section>
+  </div>
+
+  <section class="qr">
+    <!-- QR generated locally for the placeholder URL; regenerate qr-webapp.png
+         when the final Cloudflare URL replaces WEB_APP_URL below. -->
+    <img src="qr-webapp.png" alt="QR code to open the VendorConnect web app">
+    <div>
+      <h2>Open on your phone</h2>
+      <p>Scan this QR code with your phone camera to open the VendorConnect web app,
+      then add it to your Home Screen (iPhone) or download the APK (Android).</p>
+    </div>
+  </section>
+
+  <footer>
+    Completely free &amp; open-source.<br>
+    <span class="credit">Developed By Akash Rahman</span>
+  </footer>
+</div>
+
+<script>
+  // ================================================================
+  // TODO: set the final Cloudflare web app URL here (one place only).
+  // Also regenerate qr-webapp.png for the new URL.
+  // ================================================================
+  var WEB_APP_URL = "https://vendorconnect.pages.dev";
+
+  document.querySelectorAll(".webapp-link").forEach(function (a) {
+    a.href = WEB_APP_URL;
+  });
+
+  // Highlight the card for the visitor's device.
+  var ua = navigator.userAgent || "";
+  var device = null;
+  if (/android/i.test(ua)) device = ["android", "Looks like you're on Android — download the APK below."];
+  else if (/iphone|ipad|ipod/i.test(ua)) device = ["iphone", "Looks like you're on iPhone — open the web app and add it to your Home Screen."];
+  else if (/windows/i.test(ua)) device = ["windows", "Looks like you're on Windows — open the web app and install it."];
+  if (device) {
+    var card = document.getElementById("card-" + device[0]);
+    if (card) card.classList.add("recommended");
+    var banner = document.getElementById("detected");
+    banner.textContent = device[1];
+    banner.style.display = "block";
+  }
+</script>
+</body>
+</html>
