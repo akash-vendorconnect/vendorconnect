@@ -285,7 +285,7 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
     <span class="chip" id="roleChip">Guest</span>
   </header>
   <main id="app"></main>
-  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 1.6</span></div>
+  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 1.6.1</span></div>
 </div>
 <nav class="bottom"><div class="inner" id="bottomNav"></div></nav>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -295,8 +295,8 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
 /* ================= Config ================= */
 const SUPABASE_URL = "https://cdarzlhegnhmogilhmhk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sqoA9AXO5dkA_FNgo_kMgg_aASmESe7";
-const APP_VERSION_CODE = 7;
-const APP_VERSION_NAME = "1.6";
+const APP_VERSION_CODE = 8;
+const APP_VERSION_NAME = "1.6.1";
 const LS_SESSION = "vc_session_v1";
 
 /* ================= State ================= */
@@ -2373,7 +2373,7 @@ function parseGoogleSheetLink(url){
   const m = s.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/) || s.match(/[?&]id=([a-zA-Z0-9-_]{20,})/);
   if (!m) return null;
   const g = s.match(/[#?&]gid=(\d+)/);
-  return {id: m[1], gid: g ? g[1] : "0"};
+  return {id: m[1], gid: g ? g[1] : null};
 }
 function viewBulkImport(){
   if (!isApproved()) return go("login");
@@ -2430,14 +2430,31 @@ async function handleBulkSheet(){
   bulkData = null;
   box.innerHTML = `<div class="loading" style="padding:16px"><div class="spinner"></div>Reading Google Sheet…</div>`;
   try {
-    const csvUrl = "https://docs.google.com/spreadsheets/d/" + parsed.id +
-                   "/export?format=csv&gid=" + parsed.gid;
-    let res;
-    try { res = await fetch(csvUrl); }
-    catch(e){ throw new Error("sheet-unreachable"); }
-    const text = await res.text();
-    if (!res.ok || /^\s*<!doctype html/i.test(text) || /^\s*<html/i.test(text))
-      throw new Error("sheet-not-shared");
+    // The workbook's first tab is the instructions sheet, so ask for the
+    // "Vendor Entry" tab by name first; fall back to gid / default export.
+    const base = "https://docs.google.com/spreadsheets/d/" + parsed.id;
+    const candidates = [
+      base + "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent("Vendor Entry"),
+      parsed.gid != null ? base + "/export?format=csv&gid=" + parsed.gid : null,
+      base + "/export?format=csv"
+    ].filter(Boolean);
+    let text = null, sawHtml = false, sawResponse = false;
+    for (const csvUrl of candidates){
+      let res;
+      try { res = await fetch(csvUrl); }
+      catch(e){ continue; }
+      const body = await res.text();
+      if (!res.ok || /^\s*<!doctype html/i.test(body) || /^\s*<html/i.test(body)){
+        sawHtml = true; continue;
+      }
+      sawResponse = true;
+      // Only accept a tab that actually carries the template header.
+      if (/vendor\s*name/i.test(body.split(/\r?\n/).slice(0, 3).join("\n"))){
+        text = body; break;
+      }
+    }
+    if (text == null)
+      throw new Error(sawResponse && !sawHtml ? "sheet-no-vendors" : "sheet-not-shared");
     const rows = bulkParseCsv(text);
     if (!rows.length || !rows[0].some(c => String(c || "").trim()))
       throw new Error("sheet-empty");
