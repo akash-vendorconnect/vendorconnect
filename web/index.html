@@ -112,7 +112,7 @@ h3.sec .bar{width:4px;height:18px;border-radius:2px;background:linear-gradient(1
 .searchbar input[type=text]{flex:1;min-width:0;width:auto;background:transparent;border:none;outline:none;
   color:var(--text);font-size:15px;padding:13px 0;font-family:inherit;box-shadow:none;border-radius:0}
 .searchbar input::placeholder{color:var(--dim)}
-select,input[type=text],input[type=email],input[type=password],input[type=tel],input[type=url],textarea{
+select,input[type=text],input[type=email],input[type=password],input[type=tel],input[type=url],input[type=number],input[type=date],textarea{
   width:100%;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;color:var(--text);
   padding:12px 13px;min-height:48px;font-size:15px;font-family:inherit;outline:none}
 select:focus,input:focus,textarea:focus{border-color:rgba(125,255,196,.6);box-shadow:0 0 0 3px rgba(45,255,143,.12)}
@@ -244,6 +244,35 @@ nav.bottom button.add span{color:var(--mint)}
 select.inline{width:auto;padding:9px 10px;min-height:44px;font-size:13px;border-radius:10px}
 .banner svg{width:18px;height:18px;flex:0 0 auto;color:var(--gold)}
 .banner.info svg{color:var(--mint)}
+input[type=date]{color-scheme:dark}
+input[type=file]{width:100%;background:rgba(0,0,0,.28);border:1px dashed rgba(140,255,200,.35);border-radius:12px;
+  color:var(--muted);padding:11px 13px;min-height:48px;font-size:13.5px;font-family:inherit}
+.docrow{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-bottom:1px dashed rgba(140,255,200,.13)}
+.docrow:last-child{border-bottom:none}
+.docrow .ic{width:42px;height:42px;flex:0 0 42px;border-radius:12px;display:grid;place-items:center;color:var(--gold);
+  background:rgba(255,201,77,.1);border:1px solid rgba(255,201,77,.3)}
+.docrow .ic svg{width:20px;height:20px}
+.docrow .info{flex:1;min-width:0}
+.docrow .info b{font-size:14.5px}
+.docrow .sub{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:2px;word-break:break-word}
+.docwarn{color:#ffd97a;font-weight:700}
+.docbad{color:#ffb3b3;font-weight:700}
+.price{font-size:19px;font-weight:800;color:var(--neon);letter-spacing:.2px}
+.price .cur{font-size:12.5px;color:var(--muted);font-weight:700}
+.reccard{border:1px solid rgba(255,201,77,.4);background:linear-gradient(150deg,rgba(255,201,77,.12),rgba(45,255,143,.07) 55%,rgba(255,255,255,.03))}
+.recgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+@media(max-width:560px){.recgrid{grid-template-columns:1fr}}
+.recbox{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:14px;padding:12px 13px;min-width:0}
+.recbox .t{font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--gold)}
+.recbox b{display:block;margin:5px 0 2px;font-size:14.5px;overflow-wrap:break-word}
+.recbox .sub{font-size:12.5px;color:var(--muted);line-height:1.5}
+.weblinks{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 2px}
+.weblinks a{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:9px 15px;border-radius:999px;
+  border:1px solid var(--line);background:var(--panel);color:var(--mint);font-size:13px;font-weight:700;text-decoration:none}
+.weblinks a svg{width:15px;height:15px}
+nav.bottom .inner{overflow-x:auto;scrollbar-width:none}
+nav.bottom .inner::-webkit-scrollbar{display:none}
+nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
 </style>
 </head>
 <body>
@@ -256,7 +285,7 @@ select.inline{width:auto;padding:9px 10px;min-height:44px;font-size:13px;border-
     <span class="chip" id="roleChip">Guest</span>
   </header>
   <main id="app"></main>
-  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 1.2</span></div>
+  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 1.3</span></div>
 </div>
 <nav class="bottom"><div class="inner" id="bottomNav"></div></nav>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -266,8 +295,8 @@ select.inline{width:auto;padding:9px 10px;min-height:44px;font-size:13px;border-
 /* ================= Config ================= */
 const SUPABASE_URL = "https://cdarzlhegnhmogilhmhk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sqoA9AXO5dkA_FNgo_kMgg_aASmESe7";
-const APP_VERSION_CODE = 3;
-const APP_VERSION_NAME = "1.2";
+const APP_VERSION_CODE = 4;
+const APP_VERSION_NAME = "1.3";
 const LS_SESSION = "vc_session_v1";
 
 /* ================= State ================= */
@@ -461,7 +490,12 @@ const ICONS = {
   pulse:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 11 2.5-5H21"/></svg>',
   sparkle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 9l5.7 3-5.7 3L12 20.5 10.2 15 4.5 12l5.7-3z"/></svg>',
   chair:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v8"/><path d="M7 12h10v3H7z"/><path d="M7 15v5M17 15v5"/><path d="M7 8h6a4 4 0 0 1 4 4"/></svg>',
-  plug:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5"/><path d="M6.5 8h11v2.5a5.5 5.5 0 0 1-11 0z"/><path d="M12 16v5"/></svg>'
+  plug:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5"/><path d="M6.5 8h11v2.5a5.5 5.5 0 0 1-11 0z"/><path d="M12 16v5"/></svg>',
+  market:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8h13l-1.1 11a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8z"/><path d="M8.5 10.5V6.8a3.5 3.5 0 0 1 7 0v3.7"/></svg>',
+  file:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h6L18 8.5V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M13 3.5v5h5"/><path d="m9.3 15.2 2 2 3.6-3.8"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 12S6 5.5 12 5.5 21.2 12 21.2 12 18 18.5 12 18.5 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="3.2"/></svg>',
+  external:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11.5 12.5"/><path d="M19 13.5V19a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V7A1.5 1.5 0 0 1 5.5 5.5H10"/></svg>',
+  tag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5v-8a1 1 0 0 1 1-1h8L21 12l-8.5 8.5z"/><circle cx="8" cy="8" r="1.6"/></svg>'
 
 };
 function renderNav(){
@@ -470,7 +504,8 @@ function renderNav(){
   let items;
   if (isApproved()){
     items = [["home","Home",ICONS.home],["vendors","Vendors",ICONS.store],
-             ["add","Add",ICONS.plus],["saved","Saved",ICONS.bookmark],["profile","Profile",ICONS.user]];
+             ["marketplace","Marketplace",ICONS.market],["add","Add",ICONS.plus],
+             ["saved","Saved",ICONS.bookmark],["profile","Profile",ICONS.user]];
   } else if (session){
     items = [["home","Home",ICONS.home],["categories","Categories",ICONS.grid],["profile","Profile",ICONS.user]];
   } else {
@@ -490,7 +525,7 @@ function go(key, arg){
   renderNav();
   window.scrollTo({top:0});
   ({home:viewHome, categories:viewCategories, guestCategory:viewGuestCategory,
-    vendors:viewVendors, vendor:viewVendor, add:() => viewVendorForm(null),
+    vendors:viewVendors, vendor:viewVendor, marketplace:viewMarketplace, add:() => viewVendorForm(null),
     editVendor:viewVendorForm, saved:viewSaved, profile:viewProfile,
     login:viewLogin, signup:viewSignup, request:viewRequest, admin:viewAdmin}[key] || viewHome)(arg);
 }
@@ -906,7 +941,7 @@ async function viewVendors(categoryId){
   loading("Loading vendors…");
   try {
     await loadCategories();
-    const vendors = await rest("vendors","select=*,vendor_contacts(mobile,has_whatsapp,whatsapp,is_primary)&deleted_at=is.null&order=rating_avg.desc,review_count.desc,name.asc&limit=500");
+    const vendors = await rest("vendors","select=*,vendor_contacts(mobile,has_whatsapp,whatsapp,is_primary),vendor_documents(doc_type,file_path,doc_number)&deleted_at=is.null&order=rating_avg.desc,review_count.desc,name.asc&limit=500");
     app.innerHTML = `
       <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Vendors
         <span class="badge grey" style="margin-left:4px">${vendors.length}</span></h3>
@@ -953,7 +988,8 @@ function vendorCard(v){
         ${v.vendor_type ? ` · <span class="badge grey">${v.vendor_type === "import" ? "Import" : "Local"}</span>` : ""}</div>
       <div style="margin-top:4px">${Number(v.rating_avg) > 0
         ? `${stars(v.rating_avg)} <b>${Number(v.rating_avg).toFixed(1)}</b> <span class="small">(${v.review_count} review${v.review_count===1?"":"s"})</span>`
-        : `<span class="small">No reviews yet</span>`}</div>
+        : `<span class="small">No reviews yet</span>`}
+        <span class="badge ${docCount(v.vendor_documents) ? "" : "grey"}" style="margin-left:7px" title="Government documents collected">${docCount(v.vendor_documents)}/5 Docs</span></div>
       ${v.description ? `<div class="desc">${esc(v.description)}</div>` : ""}
       ${(() => { const cc = callContact(v), wc = waContact(v);
         if (!cc && !wc) return "";
@@ -1003,7 +1039,7 @@ async function viewSaved(){
     let vendors = [];
     if (rows.length){
       const ids = rows.map(r => r.vendor_id).join(",");
-      vendors = await rest("vendors","select=*,vendor_contacts(mobile,has_whatsapp,whatsapp,is_primary)&deleted_at=is.null&id=in.(" + ids + ")");
+      vendors = await rest("vendors","select=*,vendor_contacts(mobile,has_whatsapp,whatsapp,is_primary),vendor_documents(doc_type,file_path,doc_number)&deleted_at=is.null&id=in.(" + ids + ")");
       const order = {}; rows.forEach((r,i) => order[r.vendor_id] = i);
       vendors.sort((a,b) => order[a.id] - order[b.id]);
     }
@@ -1022,11 +1058,12 @@ async function viewVendor(id){
   loading("Loading vendor…");
   try {
     if (!categories.length) await loadCategories();
-    const [vs, contacts, items, reviews] = await Promise.all([
+    const [vs, contacts, items, reviews, documents] = await Promise.all([
       rest("vendors","id=eq." + id + "&select=*"),
       rest("vendor_contacts","vendor_id=eq." + id + "&select=*&order=is_primary.desc,created_at.asc"),
       rest("vendor_items","vendor_id=eq." + id + "&select=*&is_active=eq.true&order=item_type,name"),
-      rest("reviews","vendor_id=eq." + id + "&select=*&order=created_at.desc")
+      rest("reviews","vendor_id=eq." + id + "&select=*&order=created_at.desc"),
+      rest("vendor_documents","vendor_id=eq." + id + "&select=*&order=created_at.asc")
     ]);
     const v = vs && vs[0];
     if (!v){ app.innerHTML = `<div class="card empty" style="margin-top:22px"><div class="big">${ICONS.building}</div>
@@ -1081,9 +1118,16 @@ async function viewVendor(id){
           <div class="itemrow"><span class="dot"></span><div>
             <b>${esc(it.name)}</b>${it.brand ? ` <span class="badge grey">${esc(it.brand)}</span>` : ""}
             ${it.unit ? ` <span class="small">· per ${esc(it.unit)}</span>` : ""}
+            ${it.unit_price ? `<div class="sub"><span class="price" style="font-size:15px">${fmtPrice(it)}</span>${it.moq ? " · MOQ: " + esc(it.moq) : ""}${it.lead_time ? " · Lead time: " + esc(it.lead_time) : ""}</div>`
+              : (it.moq || it.lead_time) ? `<div class="sub">${it.moq ? "MOQ: " + esc(it.moq) : ""}${it.moq && it.lead_time ? " · " : ""}${it.lead_time ? "Lead time: " + esc(it.lead_time) : ""}</div>` : ""}
             ${it.description ? `<div class="sub">${esc(it.description)}</div>` : ""}
             ${it.source_name ? `<div class="sub">Source: ${esc(it.source_name)}${it.source_location ? " · " + esc(it.source_location) : ""}</div>` : ""}
           </div></div>`).join("")}</div>`).join("")}
+
+      <h3 class="sec"><span class="bar"></span>Government Documents
+        <span class="badge ${docCount(documents) ? "" : "grey"}" style="margin-left:4px">${docCount(documents)}/5 collected</span></h3>
+      <div class="card" style="padding:4px 16px">${documentsSection(documents)}</div>
+      <p class="small" style="margin:8px 2px 0">Documents are optional — collected only when the vendor provides them. Visible to approved members only.</p>
 
       ${v.visiting_card_path ? `
       <h3 class="sec"><span class="bar"></span>Visiting Card</h3>
@@ -1194,21 +1238,24 @@ async function viewVendorForm(editId){
     await loadCategories();
     let v = {name:"",category_id:"",vendor_type:"",description:"",address:"",area:"",city:"Dhaka",website:"",is_verified:false,visiting_card_path:null};
     let contacts = [{name:"",designation:"",mobile:"",email:"",has_whatsapp:false,whatsapp:"",is_primary:true}];
-    let items = [{item_type:"product",name:"",brand:"",unit:"",description:"",source_name:"",source_location:""}];
+    let items = [{item_type:"product",name:"",brand:"",unit:"",description:"",source_name:"",source_location:"",unit_price:"",currency:"BDT",moq:"",lead_time:""}];
+    let documents = {};
     if (editId){
-      const [vs, cs, is] = await Promise.all([
+      const [vs, cs, is, ds] = await Promise.all([
         rest("vendors","id=eq." + editId + "&select=*"),
         rest("vendor_contacts","vendor_id=eq." + editId + "&select=*&order=is_primary.desc,created_at.asc"),
-        rest("vendor_items","vendor_id=eq." + editId + "&select=*&is_active=eq.true&order=item_type,name")
+        rest("vendor_items","vendor_id=eq." + editId + "&select=*&is_active=eq.true&order=item_type,name"),
+        rest("vendor_documents","vendor_id=eq." + editId + "&select=*&order=created_at.asc")
       ]);
       if (!vs || !vs[0]){ toast("Vendor not found.", true); return go("vendors"); }
       v = vs[0];
       if (!(isAdmin() || v.created_by === profile.id)){ toast("Only the member who added this vendor (or Super Admin) can edit it.", true); return go("vendors"); }
       contacts = cs.length ? cs : contacts;
       items = is.length ? is : items;
+      (ds || []).forEach(d => { if (!documents[d.doc_type]) documents[d.doc_type] = d; });
     }
-    formState = {editId: editId || null, vendor: v, contacts, items,
-                 removedContacts: [], removedItems: [], cardFile: null};
+    formState = {editId: editId || null, vendor: v, contacts, items, documents,
+                 removedContacts: [], removedItems: [], removedDocs: [], docFiles: {}, cardFile: null};
     renderVendorForm();
   } catch(e){ app.innerHTML = errBox(e); }
 }
@@ -1268,12 +1315,17 @@ function renderVendorForm(){
       <h3 class="sec"><span class="bar"></span>Products / Goods / Materials / Services / Sources</h3>
       <div id="itemRows"></div>
       <button type="button" class="btn small" onclick="addItemRow()">+ Add Item</button>
+      <p class="small" style="margin:10px 2px 0">Tip: add unit price, MOQ and lead time for items — the Marketplace uses them to compare vendors and recommend the best source.</p>
+
+      <h3 class="sec"><span class="bar"></span>Government Documents <span class="badge grey">Optional</span></h3>
+      <p class="small" style="margin:0 2px 12px">Not compulsory. Upload whatever you could collect from the vendor — Trade License, TIN, BIN/VAT, NID, bank document. Leave the rest empty.</p>
+      <div id="docRows"></div>
 
       <button class="btn primary block" id="vfBtn" type="submit" style="margin-top:22px">
         ${f.editId ? "Save Changes" : "Add Vendor"}</button>
       <p class="small" style="text-align:center;margin:12px 0 0">Only the Super Admin can delete vendor data. Please enter correct information.</p>
     </form>`;
-  renderContactRows(); renderItemRows();
+  renderContactRows(); renderItemRows(); renderDocRows();
   $("#cardFile").onchange = e => { if (e.target.files[0]) handleCardFile(e.target.files[0]); };
   $("#vendorForm").onsubmit = saveVendor;
 }
@@ -1297,6 +1349,16 @@ function syncFormState(){
     it.description = row.querySelector(".i-desc").value;
     it.source_name = row.querySelector(".i-src").value;
     it.source_location = row.querySelector(".i-srcloc").value;
+    it.unit_price = row.querySelector(".i-price").value;
+    it.currency = row.querySelector(".i-currency").value;
+    it.moq = row.querySelector(".i-moq").value;
+    it.lead_time = row.querySelector(".i-lead").value;
+  });
+  document.querySelectorAll("[data-doc]").forEach(row => {
+    const t = row.dataset.doc;
+    const d = formState.documents[t] || (formState.documents[t] = {doc_type:t});
+    d.doc_number = row.querySelector(".d-number").value;
+    d.expiry_date = row.querySelector(".d-expiry").value;
   });
 }
 function toggleWaField(cb){
@@ -1346,13 +1408,23 @@ function renderItemRows(){
       </div>
       <label class="f"><span>Description</span><input type="text" class="i-desc" value="${esc(it.description||"")}" placeholder="Size, quality, MOQ, price note…"></label>
       <div class="row2">
+        <label class="f"><span>Unit Price (optional)</span><input type="number" class="i-price" min="0" step="any" inputmode="decimal" value="${esc(it.unit_price ?? "")}" placeholder="e.g. 1250"></label>
+        <label class="f"><span>Currency</span>
+          <select class="i-currency">${["BDT","USD","CNY","INR"].map(c =>
+            `<option value="${c}" ${(it.currency||"BDT")===c?"selected":""}>${c}</option>`).join("")}</select></label>
+      </div>
+      <div class="row2">
+        <label class="f"><span>MOQ (optional)</span><input type="text" class="i-moq" value="${esc(it.moq||"")}" placeholder="e.g. 500 pcs"></label>
+        <label class="f"><span>Lead Time (optional)</span><input type="text" class="i-lead" value="${esc(it.lead_time||"")}" placeholder="e.g. 7 days"></label>
+      </div>
+      <div class="row2">
         <label class="f"><span>Source Name</span><input type="text" class="i-src" value="${esc(it.source_name||"")}" placeholder="Where it comes from"></label>
         <label class="f"><span>Source Location</span><input type="text" class="i-srcloc" value="${esc(it.source_location||"")}" placeholder="Country / market"></label>
       </div>
     </div>`).join("");
 }
 function addContactRow(){ syncFormState(); formState.contacts.push({name:"",designation:"",mobile:"",email:"",has_whatsapp:false,whatsapp:"",is_primary:false}); renderContactRows(); }
-function addItemRow(){ syncFormState(); formState.items.push({item_type:"product",name:"",brand:"",unit:"",description:"",source_name:"",source_location:""}); renderItemRows(); }
+function addItemRow(){ syncFormState(); formState.items.push({item_type:"product",name:"",brand:"",unit:"",description:"",source_name:"",source_location:"",unit_price:"",currency:"BDT",moq:"",lead_time:""}); renderItemRows(); }
 function removeContactRow(i){
   syncFormState();
   const [gone] = formState.contacts.splice(i,1);
@@ -1430,10 +1502,14 @@ async function saveVendor(e){
     /* Items */
     for (const it of f.items){
       if (!it.name.trim()) continue;
+      const priceNum = parseFloat(it.unit_price);
       const body = {vendor_id:vendorId, item_type:it.item_type, name:it.name.trim(),
                     brand:it.brand.trim()||null, unit:it.unit.trim()||null,
                     description:it.description.trim()||null, source_name:it.source_name.trim()||null,
-                    source_location:it.source_location.trim()||null, is_active:true};
+                    source_location:it.source_location.trim()||null, is_active:true,
+                    unit_price:(isFinite(priceNum) && priceNum > 0) ? priceNum : null,
+                    currency:it.currency || "BDT",
+                    moq:(it.moq||"").trim()||null, lead_time:(it.lead_time||"").trim()||null};
       if (it.id) await restWrite("PATCH","vendor_items",body,"id=eq." + it.id);
       else { body.created_by = profile.id; await restWrite("POST","vendor_items",body); }
     }
@@ -1445,9 +1521,46 @@ async function saveVendor(e){
         await restWrite("PATCH","vendor_items",{is_active:false},"id=eq." + id);
       }
     }
+    /* Government documents (optional): upload files, upsert rows, admin-only removal */
+    for (const dt of DOC_TYPES){
+      const d = f.documents[dt.key]; if (!d) continue;
+      const file = f.docFiles[dt.key];
+      let filePath = d.file_path || null, fileName = d.file_name || null;
+      if (file){
+        btn.textContent = "Uploading " + dt.label + "…";
+        const safe = file.name.replace(/[^A-Za-z0-9._-]+/g,"-").slice(-80) || "document";
+        filePath = vendorId + "/" + dt.key + "-" + Date.now() + "-" + safe;
+        const up = await fetch(SUPABASE_URL + "/storage/v1/object/vendor-documents/" +
+          filePath.split("/").map(encodeURIComponent).join("/"), {
+          method:"POST",
+          headers:{"apikey":SUPABASE_KEY,"Authorization":"Bearer " + session.access_token,
+                   "Content-Type": file.type || "application/octet-stream","x-upsert":"true"},
+          body: file
+        });
+        if (!up.ok) throw new Error("Vendor saved, but the " + dt.label + " upload failed. Please edit the vendor and try again.");
+        fileName = file.name;
+      }
+      const num = (d.doc_number || "").trim() || null;
+      const exp = d.expiry_date || null;
+      if (!d.id && !filePath && !num && !exp) continue;
+      const body = {vendor_id:vendorId, doc_type:dt.key, doc_number:num,
+                    file_path:filePath, file_name:fileName, expiry_date:exp,
+                    uploaded_by:profile.id, updated_at:new Date().toISOString()};
+      if (d.id) await restWrite("PATCH","vendor_documents",body,"id=eq." + d.id);
+      else await restWrite("POST","vendor_documents",body);
+    }
+    for (const rd of f.removedDocs){
+      if (isAdmin()){
+        await restWrite("DELETE","vendor_documents",undefined,"id=eq." + rd.id);
+        if (rd.file_path){
+          try { await api("/storage/v1/object/vendor-documents/" +
+            rd.file_path.split("/").map(encodeURIComponent).join("/"), {method:"DELETE"}); } catch(e){}
+        }
+      } else deleteBlocked = true;
+    }
     audit(f.editId ? "update" : "create","vendors",vendorId,{name:payload.name});
     toast(f.editId ? "Vendor updated successfully." : "Vendor added successfully!");
-    if (deleteBlocked) toast("Note: removed contacts can only be deleted by the Super Admin.", true);
+    if (deleteBlocked) toast("Note: removed contacts/documents can only be deleted by the Super Admin.", true);
     navStack = [];
     currentNav = "vendors"; renderNav();
     pushView(() => viewVendor(vendorId));
@@ -1503,6 +1616,380 @@ function applyOcrText(text){
     renderContactRows();
   }
 }
+/* ================= Government Documents ================= */
+const DOC_TYPES = [
+  {key:"trade_license", label:"Trade License", hint:"License number and expiry date"},
+  {key:"tin",           label:"TIN",           hint:"Taxpayer Identification Number"},
+  {key:"bin_vat",       label:"BIN / VAT",     hint:"Business Identification Number"},
+  {key:"nid",           label:"NID",           hint:"Owner / proprietor National ID"},
+  {key:"bank",          label:"Bank Document", hint:"Cheque leaf, bank statement or certificate"},
+  {key:"other",         label:"Other Document",hint:"Any other supporting document"}
+];
+const CORE_DOC_KEYS = ["trade_license","tin","bin_vat","nid","bank"];
+/* How many of the 5 core documents are collected (file or number recorded). */
+function docCount(docs){
+  const got = new Set((docs || [])
+    .filter(d => CORE_DOC_KEYS.includes(d.doc_type) && (d.file_path || d.doc_number))
+    .map(d => d.doc_type));
+  return got.size;
+}
+function expiryNote(d){
+  if (!d || !d.expiry_date) return "";
+  const today = new Date(); today.setHours(0,0,0,0);
+  const exp = new Date(d.expiry_date + "T00:00:00");
+  const days = Math.round((exp - today) / 86400000);
+  if (days < 0) return `<span class="docbad">Expired ${fmtDate(d.expiry_date)} — renewal needed</span>`;
+  if (days <= 30) return `<span class="docwarn">Expires ${fmtDate(d.expiry_date)} (${days === 0 ? "today" : "in " + days + " day" + (days===1?"":"s")})</span>`;
+  return "Expires " + fmtDate(d.expiry_date);
+}
+function documentsSection(documents){
+  const byType = {};
+  (documents || []).forEach(d => { if (!byType[d.doc_type]) byType[d.doc_type] = d; });
+  return DOC_TYPES.map(dt => {
+    const d = byType[dt.key];
+    const collected = d && (d.file_path || d.doc_number);
+    const badge = d && d.file_path ? `<span class="badge">✓ Uploaded</span>`
+      : collected ? `<span class="badge gold">Number recorded</span>`
+      : `<span class="badge grey">Not collected</span>`;
+    const lines = [];
+    if (d && d.doc_number) lines.push("No: " + esc(d.doc_number));
+    if (d && d.file_name) lines.push(esc(d.file_name));
+    const exp = expiryNote(d); if (exp) lines.push(exp);
+    return `<div class="docrow">
+      <div class="ic">${ICONS.file}</div>
+      <div class="info"><b>${dt.label}</b> ${badge}
+        ${lines.length ? `<div class="sub">${lines.join("<br>")}</div>` : ""}</div>
+      ${d && d.file_path ? `<button class="btn small" onclick="viewDocument('${esc(d.file_path)}')">${ICONS.eye} View</button>` : ""}
+    </div>`;
+  }).join("");
+}
+async function viewDocument(path){
+  const win = window.open("", "_blank");
+  try {
+    const d = await api("/storage/v1/object/sign/vendor-documents/" +
+      path.split("/").map(encodeURIComponent).join("/"),
+      {method:"POST", body: JSON.stringify({expiresIn: 3600})});
+    const url = SUPABASE_URL + "/storage/v1" + d.signedURL;
+    if (win) win.location = url;
+    else openSheet(`<h3>Document</h3><p class="sub">Your browser blocked the new tab. Use the button below.</p>
+      <a class="btn primary block" href="${esc(url)}" target="_blank" rel="noopener">${ICONS.eye} Open Document</a>`);
+  } catch(e){
+    if (win) win.close();
+    toast("Could not open the document. " + e.message, true);
+  }
+}
+/* ---- Documents inside Add/Edit form ---- */
+function renderDocRows(){
+  const el = $("#docRows"); if (!el) return;
+  el.innerHTML = DOC_TYPES.map(dt => {
+    const d = formState.documents[dt.key] || {};
+    const picked = formState.docFiles[dt.key];
+    const status = picked ? `<span class="badge gold">New file: ${esc(picked.name)}</span>`
+      : d.file_path ? `<span class="badge">✓ Uploaded</span>`
+      : d.doc_number ? `<span class="badge gold">Number recorded</span>`
+      : `<span class="badge grey">Not collected</span>`;
+    return `<div class="dynrow" data-doc="${dt.key}">
+      <div class="head"><b><span class="inline-ic" style="color:var(--gold)">${ICONS.file}</span> ${dt.label}</b>${status}</div>
+      <div class="row2">
+        <label class="f"><span>${dt.label} Number (optional)</span>
+          <input type="text" class="d-number" value="${esc(d.doc_number||"")}" placeholder="${esc(dt.hint)}"></label>
+        <label class="f"><span>Expiry Date (optional)</span>
+          <input type="date" class="d-expiry" value="${esc(d.expiry_date||"")}"></label>
+      </div>
+      <label class="f" style="margin-bottom:6px"><span>${d.file_path ? "Replace file (image / PDF)" : "Upload file (image / PDF, optional)"}</span>
+        <input type="file" accept="image/*,application/pdf" onchange="docFileChanged('${dt.key}',this)"></label>
+      ${d.file_name && !picked ? `<p class="small" style="margin:4px 2px">Current file: ${esc(d.file_name)}
+        <button type="button" class="remove" style="color:var(--mint)" onclick="viewDocument('${esc(d.file_path)}')">View</button></p>` : ""}
+      ${d.id ? (isAdmin()
+        ? `<button type="button" class="remove" onclick="removeDocRow('${dt.key}')">Remove this document</button>`
+        : `<p class="small" style="margin:4px 2px">Only the Super Admin can remove a saved document.</p>`) : ""}
+    </div>`;
+  }).join("");
+}
+function docFileChanged(key, input){
+  syncFormState();
+  if (input.files && input.files[0]) formState.docFiles[key] = input.files[0];
+  renderDocRows();
+}
+function removeDocRow(key){
+  syncFormState();
+  const d = formState.documents[key];
+  if (d && d.id) formState.removedDocs.push({id:d.id, file_path:d.file_path});
+  delete formState.documents[key];
+  delete formState.docFiles[key];
+  renderDocRows();
+  toast("Document will be removed when you save.");
+}
+
+/* ================= Marketplace ================= */
+let marketState = {q:"", tab:"search", scope:"all", results:null, sources:null};
+const fmtPrice = it => it && it.unit_price
+  ? `<span class="cur">${esc(it.currency || "BDT")}</span> ${Number(it.unit_price).toLocaleString("en-US",{maximumFractionDigits:2})}`
+  : "";
+function leadDays(t){
+  const m = String(t || "").match(/(\d+(?:\.\d+)?)\s*(day|week|month)?/i);
+  if (!m) return null;
+  const n = parseFloat(m[1]), u = (m[2] || "day").toLowerCase();
+  return u === "week" ? n * 7 : u === "month" ? n * 30 : n;
+}
+async function viewMarketplace(){
+  if (!isApproved()){
+    app.innerHTML = `
+      <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Marketplace</h3>
+      <div class="card empty"><div class="big">${ICONS.lock}</div>
+        <h4>Members only</h4>
+        <p>The Marketplace compares vendor prices, quality ratings and sourcing options.
+           Log in with an approved account to use it.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn primary" onclick="go('login')">Login</button>
+          <button class="btn" onclick="go('request')">Request Access</button>
+        </div></div>`;
+    return;
+  }
+  renderMarketplace();
+}
+function renderMarketplace(){
+  const ms = marketState;
+  app.innerHTML = `
+    <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Marketplace</h3>
+    <p class="small" style="margin:0 2px 4px">Find where a product is available, which vendor gives the best price and quality, and where to source it — inside Bangladesh or abroad.</p>
+    <div class="tabs">
+      <button class="${ms.tab==='search'?'on':''}" onclick="marketTab('search')">${""}Product Search</button>
+      <button class="${ms.tab==='sources'?'on':''}" onclick="marketTab('sources')">Sourcing Sources</button>
+    </div>
+    <div id="marketBody"></div>`;
+  if (ms.tab === "search") renderMarketSearch();
+  else renderMarketSources();
+}
+function marketTab(tab){ marketState.tab = tab; renderMarketplace(); }
+function renderMarketSearch(){
+  const ms = marketState, el = $("#marketBody"); if (!el) return;
+  const q = ms.q.trim();
+  const enc = encodeURIComponent(q);
+  el.innerHTML = `
+    <div class="searchbar"><div class="box">${ICONS.search}
+      <input type="text" id="mSearch" placeholder="Search product, brand or material… e.g. kraft paper"
+        value="${esc(ms.q)}" onkeydown="if(event.key==='Enter')marketSearch()"></div>
+      <button class="btn primary" style="border-radius:999px" onclick="marketSearch()">Search</button></div>
+    ${q ? `<p class="small" style="margin:2px 2px 0">Also search the web for “${esc(q)}”:</p>
+    <div class="weblinks">
+      <a href="https://www.google.com/search?q=${enc}" target="_blank" rel="noopener">${ICONS.external} Google</a>
+      <a href="https://www.alibaba.com/trade/search?SearchText=${enc}" target="_blank" rel="noopener">${ICONS.external} Alibaba</a>
+      <a href="https://www.daraz.com.bd/catalog/?q=${enc}" target="_blank" rel="noopener">${ICONS.external} Daraz</a>
+      <a href="https://dir.indiamart.com/search.mp?ss=${enc}" target="_blank" rel="noopener">${ICONS.external} IndiaMART</a>
+    </div>` : ""}
+    <div id="marketResults" style="margin-top:16px">${marketResultsHtml()}</div>`;
+}
+async function marketSearch(){
+  const input = $("#mSearch");
+  marketState.q = input ? input.value : marketState.q;
+  const q = marketState.q.trim().replace(/[,()*]/g," ").trim();
+  const box = $("#marketResults");
+  if (box) box.innerHTML = `<div class="loading"><div class="spinner"></div>Comparing vendors…</div>`;
+  try {
+    let qs = "select=*,vendors(id,name,rating_avg,review_count,area,city,vendor_contacts(mobile,has_whatsapp,whatsapp,is_primary))&is_active=eq.true&limit=200";
+    if (q){
+      const like = "*" + encodeURIComponent(q) + "*";
+      qs += "&or=(name.ilike." + like + ",brand.ilike." + like + ",description.ilike." + like + ")";
+    }
+    marketState.results = await rest("vendor_items", qs);
+  } catch(e){
+    marketState.results = null;
+    if (box) box.innerHTML = errBox(e);
+    return;
+  }
+  renderMarketSearch();
+}
+function marketResultsHtml(){
+  const ms = marketState, rows = ms.results;
+  if (rows === null){
+    return `<div class="card empty"><div class="big">${ICONS.market}</div>
+      <h4>Compare before you buy</h4>
+      <p>Type a product name above. We compare every vendor who supplies it — price, rating, MOQ, lead time and source — and recommend the best option.</p>
+      <button class="btn primary" onclick="marketSearch()">Browse All Vendor Items</button></div>`;
+  }
+  const items = rows.filter(r => r.vendors);
+  if (!items.length){
+    return `<div class="card empty"><div class="big">${ICONS.search}</div>
+      <h4>No vendor found for “${esc(ms.q.trim())}”</h4>
+      <p>No vendor item matches yet. Try the web search links above, check Sourcing Sources, or add a vendor who supplies it.</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="btn" onclick="marketTab('sources')">Sourcing Sources</button>
+        <button class="btn primary" onclick="go('add')">+ Add Vendor</button>
+      </div></div>`;
+  }
+  const priced = items.filter(r => Number(r.unit_price) > 0);
+  const bdt = priced.filter(r => (r.currency || "BDT") === "BDT");
+  const pricePool = bdt.length ? bdt : priced;
+  const bestPrice = pricePool.length ? pricePool.slice().sort((a,b) => a.unit_price - b.unit_price)[0] : null;
+  const bestRated = items.slice().sort((a,b) =>
+    (Number(b.vendors.rating_avg)||0) - (Number(a.vendors.rating_avg)||0) ||
+    (b.vendors.review_count||0) - (a.vendors.review_count||0))[0];
+  const withLead = items.filter(r => leadDays(r.lead_time) !== null);
+  const fastest = withLead.length ? withLead.slice().sort((a,b) => leadDays(a.lead_time) - leadDays(b.lead_time))[0] : null;
+  let advice;
+  if (bestPrice && bestRated && bestPrice.vendors.id === bestRated.vendors.id){
+    advice = `${bestPrice.vendors.name} looks like the strongest option — best price and the highest vendor rating for this item.`;
+  } else if (bestPrice && bestRated){
+    advice = `For the lowest cost, source from ${bestPrice.vendors.name}. If quality and reliability matter more, ${bestRated.vendors.name} is the better-rated vendor. Compare MOQ and lead time below before confirming.`;
+  } else {
+    advice = `Prices are not entered for these items yet, so the recommendation is based on vendor rating. Add unit prices in vendor items to unlock best-price comparison.`;
+  }
+  const recBox = (title, row, line) => `<div class="recbox"><span class="t">${title}</span>
+    ${row ? `<b>${esc(row.vendors.name)}</b><div class="sub">${line}</div>`
+          : `<b>—</b><div class="sub">Not enough data yet</div>`}</div>`;
+  const sorted = items.slice().sort((a,b) => {
+    const pa = Number(a.unit_price) > 0, pb = Number(b.unit_price) > 0;
+    if (pa !== pb) return pa ? -1 : 1;
+    if (pa && pb && (a.currency||"BDT") === (b.currency||"BDT")) return a.unit_price - b.unit_price;
+    return (Number(b.vendors.rating_avg)||0) - (Number(a.vendors.rating_avg)||0);
+  });
+  return `
+    <div class="card reccard">
+      <b style="display:flex;align-items:center;gap:9px"><span class="inline-ic" style="color:var(--gold)">${ICONS.sparkle}</span>Smart Recommendation</b>
+      <div class="recgrid">
+        ${recBox("Best Price", bestPrice, bestPrice ? fmtPrice(bestPrice) + (bestPrice.unit ? " / " + esc(bestPrice.unit) : "") + " · " + esc(bestPrice.name) : "")}
+        ${recBox("Best Rated", bestRated, bestRated ? (Number(bestRated.vendors.rating_avg) > 0
+          ? "★ " + Number(bestRated.vendors.rating_avg).toFixed(1) + " (" + bestRated.vendors.review_count + " reviews)" : "No reviews yet") : "")}
+        ${recBox("Fastest Lead Time", fastest, fastest ? esc(fastest.lead_time) + " · " + esc(fastest.name) : "")}
+      </div>
+      <p class="small" style="margin:0;line-height:1.6">${esc(advice)}</p>
+      <p class="small" style="margin:8px 0 0">This recommendation improves as more vendor prices, ratings and lead times are entered.</p>
+    </div>
+    <h3 class="sec"><span class="bar"></span>${items.length} option${items.length===1?"":"s"} found</h3>
+    <div class="vlist">${sorted.map(marketItemCard).join("")}</div>`;
+}
+function marketItemCard(it){
+  const v = it.vendors;
+  const cc = callContact(v), wc = waContact(v);
+  return `<div class="card">
+    <div style="display:flex;gap:12px;align-items:flex-start">
+      <div style="flex:1;min-width:0">
+        <b style="font-size:15.5px">${esc(it.name)}</b>
+        ${it.brand ? ` <span class="badge grey">${esc(it.brand)}</span>` : ""}
+        <span class="badge grey">${esc((ITEM_LABELS[it.item_type]||"Item").replace(/s$/,""))}</span>
+        <div class="sub" style="font-size:13px;color:var(--muted);margin-top:4px;line-height:1.55">
+          <a href="#" onclick="event.preventDefault();openVendor('${v.id}')" style="color:var(--mint);font-weight:700;text-decoration:none">${esc(v.name)}</a>
+          ${v.area || v.city ? " · " + esc([v.area, v.city].filter(Boolean).join(", ")) : ""}
+          ${Number(v.rating_avg) > 0 ? `<br>${stars(v.rating_avg)} <b>${Number(v.rating_avg).toFixed(1)}</b> <span class="small">(${v.review_count} reviews)</span>` : `<br><span class="small">No reviews yet</span>`}
+          ${it.description ? `<br>${esc(it.description)}` : ""}
+          ${it.source_name ? `<br>Source: ${esc(it.source_name)}${it.source_location ? " · " + esc(it.source_location) : ""}` : ""}
+        </div>
+      </div>
+      <div style="text-align:right;flex:0 0 auto">
+        ${it.unit_price ? `<div class="price">${fmtPrice(it)}</div><div class="small">${it.unit ? "per " + esc(it.unit) : "unit price"}</div>`
+                        : `<span class="badge grey">Price not entered</span>`}
+        ${it.moq ? `<div class="small" style="margin-top:5px">MOQ: ${esc(it.moq)}</div>` : ""}
+        ${it.lead_time ? `<div class="small">Lead: ${esc(it.lead_time)}</div>` : ""}
+      </div>
+    </div>
+    ${(cc || wc) ? `<div class="cardactions">
+      ${cc ? `<a href="tel:+${intlNumber(cc.mobile)}" title="Call ${esc(cc.mobile)}">${ICONS.phone}Call</a>` : ""}
+      ${wc ? `<a class="wa" href="https://wa.me/${intlNumber(wc.whatsapp || wc.mobile)}" target="_blank" rel="noopener">${ICONS.wa}WhatsApp</a>` : ""}
+      <a href="#" onclick="event.preventDefault();openVendor('${v.id}')" style="background:rgba(255,201,77,.1);border-color:rgba(255,201,77,.4);color:var(--gold)">${ICONS.store}Vendor Profile</a>
+    </div>` : `<div class="cardactions">
+      <a href="#" onclick="event.preventDefault();openVendor('${v.id}')" style="background:rgba(255,201,77,.1);border-color:rgba(255,201,77,.4);color:var(--gold)">${ICONS.store}Vendor Profile</a>
+    </div>`}
+  </div>`;
+}
+/* ---- Sourcing Sources directory ---- */
+const SCOPE_LABELS = {local:"Local · Bangladesh", international:"International", online:"Online"};
+async function renderMarketSources(){
+  const el = $("#marketBody"); if (!el) return;
+  if (!marketState.sources){
+    el.innerHTML = `<div class="loading"><div class="spinner"></div>Loading sourcing sources…</div>`;
+    try {
+      marketState.sources = await rest("sourcing_sources","select=*&is_active=eq.true&order=scope,name");
+    } catch(e){ el.innerHTML = errBox(e); return; }
+  }
+  const ms = marketState;
+  const list = ms.sources.filter(s => ms.scope === "all" || s.scope === ms.scope);
+  el.innerHTML = `
+    <div class="tabs" style="margin-top:4px">
+      ${[["all","All"],["local","Local"],["international","International"],["online","Online"]].map(([k,label]) =>
+        `<button class="${ms.scope===k?'on':''}" onclick="marketScope('${k}')">${label}</button>`).join("")}
+      ${isAdmin() ? `<button onclick="sourceSheet()" style="border-color:rgba(255,201,77,.5);color:var(--gold)">+ Add Source</button>` : ""}
+    </div>
+    <div class="vlist">${list.length ? list.map(sourceCard).join("") : `
+      <div class="card empty"><div class="big">${ICONS.globe}</div><h4>No sources here yet</h4>
+      <p>${isAdmin() ? "Add a sourcing source with the button above." : "Sources will appear here once the Super Admin adds them."}</p></div>`}</div>`;
+}
+function marketScope(scope){ marketState.scope = scope; renderMarketSources(); }
+function sourceCard(s){
+  const where = [s.location, s.country].filter(Boolean).join(", ");
+  return `<div class="card">
+    <div style="display:flex;gap:12px;align-items:flex-start">
+      <div class="avatar" style="width:46px;height:46px;flex-basis:46px;font-size:17px">${esc(initials(s.name))}</div>
+      <div style="flex:1;min-width:0">
+        <b style="font-size:15.5px">${esc(s.name)}</b>
+        <span class="badge ${s.scope==='local' ? '' : s.scope==='online' ? 'gold' : 'grey'}" style="margin-left:6px">${esc(SCOPE_LABELS[s.scope] || s.scope)}</span>
+        <div class="sub" style="font-size:13px;color:var(--muted);margin-top:4px;line-height:1.55">
+          ${where ? `<span class="inline-ic">${ICONS.pin}</span> ${esc(where)}<br>` : ""}
+          ${s.specialties ? esc(s.specialties) + "<br>" : ""}
+          ${s.notes ? `<span class="small">${esc(s.notes)}</span>` : ""}
+        </div>
+      </div>
+    </div>
+    ${(s.website || isAdmin()) ? `<div class="cardactions">
+      ${s.website ? `<a href="${esc(/^https?:\/\//i.test(s.website) ? s.website : "https://" + s.website)}" target="_blank" rel="noopener">${ICONS.external}Visit Website</a>` : ""}
+      ${isAdmin() ? `<a href="#" onclick="event.preventDefault();deactivateSource('${s.id}',${JSON.stringify(s.name).replace(/"/g,"&quot;")})"
+        style="background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.4);color:#ffb3b3">${ICONS.ban}Deactivate</a>` : ""}
+    </div>` : ""}
+  </div>`;
+}
+function sourceSheet(){
+  openSheet(`<h3>Add Sourcing Source</h3>
+    <p class="sub">A market, platform or country source members can buy from.</p>
+    <label class="f"><span>Source Name <span class="req">*</span></span>
+      <input type="text" id="srcName" placeholder="e.g. Alibaba, Nawabpur, IndiaMART"></label>
+    <label class="f"><span>Type</span>
+      <select id="srcScope">
+        <option value="local">Local · Bangladesh</option>
+        <option value="international">International</option>
+        <option value="online">Online</option>
+      </select></label>
+    <div class="row2">
+      <label class="f"><span>Country</span><input type="text" id="srcCountry" placeholder="Bangladesh / China…"></label>
+      <label class="f"><span>Location</span><input type="text" id="srcLocation" placeholder="City / market area"></label>
+    </div>
+    <label class="f"><span>Website</span><input type="text" id="srcWebsite" placeholder="www.example.com"></label>
+    <label class="f"><span>Specialties</span><input type="text" id="srcSpec" placeholder="What is it best for?"></label>
+    <label class="f"><span>Notes</span><textarea id="srcNotes" rows="2" placeholder="MOQ, payment, delivery or quality notes…"></textarea></label>
+    <button class="btn primary block" id="srcBtn" onclick="saveSource()">Add Source</button>`);
+}
+async function saveSource(){
+  const name = $("#srcName").value.trim();
+  if (!name){ toast("Source name is required.", true); return; }
+  const btn = $("#srcBtn"); btn.disabled = true; btn.textContent = "Saving…";
+  try {
+    await restWrite("POST","sourcing_sources",{
+      name, scope:$("#srcScope").value,
+      country:$("#srcCountry").value.trim() || null,
+      location:$("#srcLocation").value.trim() || null,
+      website:$("#srcWebsite").value.trim() || null,
+      specialties:$("#srcSpec").value.trim() || null,
+      notes:$("#srcNotes").value.trim() || null
+    });
+    audit("create","sourcing_sources",null,{name});
+    marketState.sources = null;
+    closeSheet(); toast("Sourcing source added.");
+    renderMarketSources();
+  } catch(e){ toast(e.message, true); btn.disabled = false; btn.textContent = "Add Source"; }
+}
+function deactivateSource(id, name){
+  confirmSheet("Deactivate this source?",
+    `"${name}" will be hidden from the Marketplace. You can re-activate it later from the database.`,
+    "Deactivate", async () => {
+      try {
+        await restWrite("PATCH","sourcing_sources",{is_active:false},"id=eq." + id);
+        audit("deactivate","sourcing_sources",id,{name});
+        marketState.sources = null;
+        toast("Source deactivated.");
+        renderMarketSources();
+      } catch(e){ toast(e.message, true); }
+    }, true);
+}
+
 /* ================= Super Admin ================= */
 let adminTab = "requests";
 async function viewAdmin(tab){
