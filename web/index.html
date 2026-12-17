@@ -337,7 +337,7 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
     <span class="chip" id="roleChip">Guest</span>
   </header>
   <main id="app"></main>
-  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 2.0</span></div>
+  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 2.1</span></div>
 </div>
 <nav class="bottom"><div class="inner" id="bottomNav"></div></nav>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -347,8 +347,8 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
 /* ================= Config ================= */
 const SUPABASE_URL = "https://cdarzlhegnhmogilhmhk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sqoA9AXO5dkA_FNgo_kMgg_aASmESe7";
-const APP_VERSION_CODE = 12;
-const APP_VERSION_NAME = "2.0";
+const APP_VERSION_CODE = 13;
+const APP_VERSION_NAME = "2.1";
 const LS_SESSION = "vc_session_v1";
 
 /* ================= State ================= */
@@ -3281,12 +3281,181 @@ function deactivateCategory(id, name){
 }
 function adminBackup(){
   $("#adminBody").innerHTML = `
+    ${isSuperAdmin() ? `
+    <div class="card empty" style="margin-bottom:14px">
+      <div class="big">${ICONS.download}</div><h4>Export Vendors</h4>
+      <p>Download the full vendor directory. Excel uses the same format as the
+      bulk-entry sheet, so it can be re-imported. PDF is a formatted directory
+      grouped by category, ready to share or print.<br>
+      <b>Super Admin only</b> — this option is not available to Admin or Approved Users.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+        <button class="btn gold" id="expXlsxBtn" onclick="exportVendorsExcel()">${ICONS.download} Export Excel</button>
+        <button class="btn" id="expPdfBtn" onclick="exportVendorsPdf()">${ICONS.download} Export PDF</button>
+      </div>
+    </div>` : ""}
     <div class="card empty">
       <div class="big">${ICONS.download}</div><h4>Download Backup</h4>
       <p>Download all vendors, contacts, items, categories and reviews as a JSON file.
       Keep it somewhere safe — the free database has no automatic backups.</p>
       <button class="btn gold" id="bkBtn" onclick="downloadBackup()">${ICONS.download} Download Backup (JSON)</button>
     </div>`;
+}
+
+/* ================= Export Vendors (Super Admin ONLY) =================
+   Owner instruction 2026-12-17: export stays with the Super Admin only.
+   Hard role gate — deliberately NOT tied to the backup_download
+   permission toggle, so Admin/Approved/Guest never see or run it. */
+const EXPORT_HEADERS = ["Vendor Name *","Category *","Vendor Type (Import/Local)","Contact Person",
+  "Designation","Mobile (for Call)","Has WhatsApp? (Yes/No)","WhatsApp Number (if different)",
+  "Email","Address","Area","City","Website","Products / Services (comma separated)",
+  "Description","Verified? (Yes/No)"];
+function exportVendorRows(vendors, contacts, items, categories){
+  const catName = {}; (categories || []).forEach(c => catName[c.id] = c.name);
+  const byVendor = (list) => { const m = {}; (list || []).forEach(x => { (m[x.vendor_id] = m[x.vendor_id] || []).push(x); }); return m; };
+  const contactsBy = byVendor(contacts), itemsBy = byVendor(items);
+  return (vendors || []).map(v => {
+    const cs = (contactsBy[v.id] || []).slice()
+      .sort((a,b) => (b.is_primary?1:0) - (a.is_primary?1:0));
+    const c = cs[0] || {};
+    const products = (itemsBy[v.id] || []).filter(i => i.is_active !== false && i.name)
+      .map(i => i.name).join(", ");
+    return [v.name || "", catName[v.category_id] || "",
+      v.vendor_type === "import" ? "Import" : v.vendor_type === "local" ? "Local" : "",
+      c.name || "", c.designation || "", c.mobile || "",
+      c.has_whatsapp ? "Yes" : "No", c.whatsapp || "", c.email || "",
+      v.address || "", v.area || "", v.city || "", v.website || "",
+      products, v.description || "", v.is_verified ? "Yes" : "No"];
+  });
+}
+async function fetchAllRows(table, qs){
+  const out = []; const PAGE = 1000;
+  for (let offset = 0; ; offset += PAGE){
+    const rows = await rest(table, qs + "&limit=" + PAGE + "&offset=" + offset);
+    out.push(...rows);
+    if (rows.length < PAGE) break;
+  }
+  return out;
+}
+async function fetchExportData(){
+  const [categories, vendors, contacts, items] = await Promise.all([
+    fetchAllRows("categories", "select=id,name&order=sort_order,name"),
+    fetchAllRows("vendors", "select=*&deleted_at=is.null&order=name"),
+    fetchAllRows("vendor_contacts", "select=*&order=created_at"),
+    fetchAllRows("vendor_items", "select=vendor_id,name,is_active&order=name")
+  ]);
+  return {categories, vendors, contacts, items};
+}
+function loadCdnScript(src, errMsg){
+  return new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = src; el.onload = resolve;
+    el.onerror = () => reject(new Error(errMsg));
+    document.head.appendChild(el);
+  });
+}
+async function exportVendorsExcel(){
+  if (!isSuperAdmin()){ toast("Export is for the Super Admin only.", true); return; }
+  const btn = $("#expXlsxBtn"); btn.disabled = true; btn.textContent = "Preparing Excel…";
+  try {
+    if (!window.XLSX)
+      await loadCdnScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+        "Excel exporter could not be loaded. Please check your internet connection and try again.");
+    const d = await fetchExportData();
+    if (!d.vendors.length){ toast("No vendors to export yet."); return; }
+    const rows = [EXPORT_HEADERS, ...exportVendorRows(d.vendors, d.contacts, d.items, d.categories)];
+    const ws = window.XLSX.utils.aoa_to_sheet(rows);
+    ws["!cols"] = [28,20,14,20,16,16,13,18,24,30,16,14,24,44,30,12].map(w => ({wch:w}));
+    ws["!autofilter"] = {ref: "A1:P" + rows.length};
+    const wb = window.XLSX.utils.book_new();
+    window.XLSX.utils.book_append_sheet(wb, ws, "Vendor Entry");
+    window.XLSX.writeFile(wb, "VendorConnect-Export-" + new Date().toISOString().slice(0,10) + ".xlsx");
+    audit("export","vendors",null,{vendors:d.vendors.length, format:"xlsx"});
+    toast("Excel exported (" + d.vendors.length + " vendors).");
+  } catch(e){ toast(e.message, true); }
+  btn.disabled = false; btn.innerHTML = ICONS.download + " Export Excel";
+}
+async function exportVendorsPdf(){
+  if (!isSuperAdmin()){ toast("Export is for the Super Admin only.", true); return; }
+  const btn = $("#expPdfBtn"); btn.disabled = true; btn.textContent = "Preparing PDF…";
+  try {
+    if (!window.jspdf)
+      await loadCdnScript("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js",
+        "PDF exporter could not be loaded. Please check your internet connection and try again.");
+    const d = await fetchExportData();
+    if (!d.vendors.length){ toast("No vendors to export yet."); return; }
+    buildVendorPdf(d).save("VendorConnect-Directory-" + new Date().toISOString().slice(0,10) + ".pdf");
+    audit("export","vendors",null,{vendors:d.vendors.length, format:"pdf"});
+    toast("PDF exported (" + d.vendors.length + " vendors).");
+  } catch(e){ toast(e.message, true); }
+  btn.disabled = false; btn.innerHTML = ICONS.download + " Export PDF";
+}
+/* Formatted vendor directory PDF (jsPDF, generated on the device —
+   works in the Android WebView, no print dialog needed). */
+function buildVendorPdf(d){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:"mm", format:"a4"});
+  const W = 210, H = 297, M = 14, CW = W - M*2;
+  const GREEN = [6,29,22], MINT = [46,204,143], GOLD = [212,175,55], GREY = [90,100,95];
+  const rows = exportVendorRows(d.vendors, d.contacts, d.items, d.categories);
+  const byCat = {};
+  rows.forEach(r => { const k = r[1] || "Uncategorized"; (byCat[k] = byCat[k] || []).push(r); });
+  const catOrder = d.categories.map(c => c.name).filter(n => byCat[n]);
+  Object.keys(byCat).forEach(n => { if (!catOrder.includes(n)) catOrder.push(n); });
+  const dateStr = new Date().toLocaleDateString("en-GB", {day:"numeric", month:"long", year:"numeric"});
+
+  /* Cover header */
+  doc.setFillColor(...GREEN); doc.rect(0, 0, W, 46, "F");
+  doc.setFillColor(...GOLD); doc.rect(0, 46, W, 1.2, "F");
+  doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(26);
+  doc.text("VendorConnect", M, 20);
+  doc.setFont("helvetica","normal"); doc.setFontSize(12); doc.setTextColor(...MINT);
+  doc.text("Vendor Directory", M, 29);
+  doc.setFontSize(10); doc.setTextColor(220,230,225);
+  doc.text(dateStr + "   •   " + d.vendors.length + " vendors   •   " + catOrder.length + " categories", M, 38);
+
+  let y = 56;
+  const ensure = (need) => { if (y + need > H - 16){ doc.addPage(); y = 16; } };
+  for (const cat of catOrder){
+    ensure(16);
+    doc.setFillColor(...GREEN); doc.roundedRect(M, y - 5, CW, 9, 1.5, 1.5, "F");
+    doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(12);
+    doc.text(cat, M + 4, y + 1.2);
+    doc.setFontSize(10); doc.setTextColor(...MINT);
+    doc.text(byCat[cat].length + (byCat[cat].length === 1 ? " vendor" : " vendors"), W - M - 4, y + 1.2, {align:"right"});
+    y += 11;
+    for (const r of byCat[cat]){
+      const contact = [r[3] && (r[3] + (r[4] ? " (" + r[4] + ")" : "")), r[5],
+        r[6] === "Yes" ? "WhatsApp: " + (r[7] || r[5]) : "", r[8]].filter(Boolean).join("  •  ");
+      const place = [r[10], r[11], r[9]].filter(Boolean).join(", ");
+      const lines = [];
+      if (contact) lines.push(contact);
+      if (place) lines.push(place);
+      if (r[13]) lines.push("Products / Services: " + r[13]);
+      const wrapped = lines.flatMap(t => doc.splitTextToSize(t, CW - 4));
+      ensure(9 + wrapped.length * 4.4);
+      doc.setFont("helvetica","bold"); doc.setFontSize(11.5); doc.setTextColor(...GREEN);
+      doc.text(r[0], M + 2, y);
+      const tags = [r[2], r[15] === "Yes" ? "Verified" : ""].filter(Boolean).join("  •  ");
+      if (tags){ doc.setFontSize(9); doc.setTextColor(...GOLD);
+        doc.text(tags, W - M - 2, y, {align:"right"}); }
+      y += 5;
+      doc.setFont("helvetica","normal"); doc.setFontSize(9.5); doc.setTextColor(...GREY);
+      wrapped.forEach(t => { doc.text(t, M + 2, y); y += 4.4; });
+      y += 1.5;
+      doc.setDrawColor(225,232,228); doc.line(M + 2, y, W - M - 2, y);
+      y += 5.5;
+    }
+    y += 3;
+  }
+  /* Footer + page numbers on every page */
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++){
+    doc.setPage(i);
+    doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(...GREY);
+    doc.text("Developed By Akash Rahman", M, H - 9);
+    doc.text("Page " + i + " of " + pages, W - M, H - 9, {align:"right"});
+  }
+  return doc;
 }
 async function downloadBackup(){
   if (!hasPerm("backup_download")){ toast("You do not have permission to download the backup.", true); return; }
