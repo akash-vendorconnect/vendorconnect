@@ -286,6 +286,23 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
 .scorerow .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--neon),var(--gold))}
 .altnote{display:inline-block;font-size:11.5px;font-weight:700;color:var(--gold);background:rgba(255,201,77,.1);
   border:1px solid rgba(255,201,77,.35);border-radius:999px;padding:2.5px 9px;margin-bottom:8px}
+
+/* Access Studio */
+.permrow{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.permrow:last-child{border-bottom:none}
+.permrow .info{flex:1;min-width:0}
+.permrow .info b{font-size:14.5px}
+.permrow .info .sub{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+.switch{position:relative;width:52px;height:30px;flex:0 0 52px;border-radius:999px;border:1px solid var(--line);
+  background:var(--panel2);cursor:pointer;padding:0;transition:background .18s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+  background:#8fb8a2;transition:left .18s,background .18s}
+.switch.on{background:linear-gradient(145deg,#35f79b,#12b866);border-color:transparent}
+.switch.on::after{left:25px;background:#04240f}
+.switch:disabled{opacity:.45;cursor:default}
+.permhead{display:flex;gap:12px;align-items:center;padding:4px 0 10px;border-bottom:1px solid var(--line)}
+.permhead .info{flex:1}
+.permhead .col{width:52px;flex:0 0 52px;text-align:center;font-size:11.5px;font-weight:700;color:var(--gold);letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -298,7 +315,7 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
     <span class="chip" id="roleChip">Guest</span>
   </header>
   <main id="app"></main>
-  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 1.8</span></div>
+  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 1.9</span></div>
 </div>
 <nav class="bottom"><div class="inner" id="bottomNav"></div></nav>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -308,8 +325,8 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
 /* ================= Config ================= */
 const SUPABASE_URL = "https://cdarzlhegnhmogilhmhk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sqoA9AXO5dkA_FNgo_kMgg_aASmESe7";
-const APP_VERSION_CODE = 10;
-const APP_VERSION_NAME = "1.8";
+const APP_VERSION_CODE = 11;
+const APP_VERSION_NAME = "1.9";
 const LS_SESSION = "vc_session_v1";
 
 /* ================= State ================= */
@@ -334,6 +351,59 @@ const roleLabel = () => !session ? "Guest" : !profile ? "Member" :
 const roleBadge = role => role === "super_admin" ? "Super Admin" :
   role === "admin" ? "Admin" : role === "approved" ? "Approved User" :
   role === "rejected" ? "Rejected" : "Pending";
+
+/* ---- Role permissions (Access Studio matrix) ----
+   Defaults reproduce v1.8 behaviour; Super Admin always has all.
+   Loaded from role_permissions on login; if the table is not set
+   up yet, these defaults apply so nothing breaks. */
+const PERMISSIONS = [
+  ["vendor_add",         "Add Vendors",           "Add new vendor profiles"],
+  ["vendor_edit_own",    "Edit Own Vendors",      "Edit vendors they added themselves"],
+  ["vendor_edit_any",    "Edit Any Vendor",       "Edit every vendor, whoever added it"],
+  ["bulk_import",        "Bulk Import",           "Import many vendors from Excel / Google Sheet"],
+  ["marketplace_access", "Marketplace",           "Open the Marketplace and sourcing sources"],
+  ["documents_view",     "View Documents",        "See government documents on vendor profiles"],
+  ["documents_upload",   "Upload Documents",      "Add or replace government documents"],
+  ["review_write",       "Write Reviews",         "Rate and review vendors"],
+  ["view_prices",        "View Prices",           "See unit prices on products and in Marketplace"],
+  ["category_manage",    "Manage Categories",     "Add or deactivate vendor categories"],
+  ["sourcing_manage",    "Manage Sourcing Sources","Add or deactivate sourcing sources"],
+  ["approve_users",      "Approve Users",         "Approve or reject access requests and new users"],
+  ["request_delete",     "Request Delete",        "Send delete requests to the Super Admin"],
+  ["backup_download",    "Download Backup",       "Download the full data backup (JSON)"]
+];
+const DEFAULT_PERMS = {
+  approved: {vendor_add:true, vendor_edit_own:true, vendor_edit_any:false, bulk_import:true,
+    marketplace_access:true, documents_view:true, documents_upload:true, review_write:true,
+    view_prices:true, category_manage:false, sourcing_manage:false, approve_users:false,
+    request_delete:false, backup_download:false},
+  admin: {vendor_add:true, vendor_edit_own:true, vendor_edit_any:true, bulk_import:true,
+    marketplace_access:true, documents_view:true, documents_upload:true, review_write:true,
+    view_prices:true, category_manage:true, sourcing_manage:true, approve_users:true,
+    request_delete:true, backup_download:false}
+};
+let myPerms = null;   /* permission -> bool for current user; null = use defaults */
+function hasPerm(perm){
+  if (!isApproved()) return false;
+  if (isSuperAdmin()) return true;
+  if (myPerms && perm in myPerms) return !!myPerms[perm];
+  const d = DEFAULT_PERMS[profile.role] || {};
+  return !!d[perm];
+}
+const canRequestDelete = () => !isSuperAdmin() && hasPerm("request_delete");
+const canDeleteBtn = () => isSuperAdmin() || canRequestDelete();
+async function loadPermissions(){
+  myPerms = null;
+  if (!isApproved() || isSuperAdmin()) return;
+  try {
+    const rows = await rest("role_permissions",
+      "role=eq." + profile.role + "&select=permission,allowed");
+    if (rows && rows.length){
+      myPerms = {};
+      rows.forEach(r => myPerms[r.permission] = !!r.allowed);
+    }
+  } catch(e){ /* table not set up yet — defaults apply */ }
+}
 
 function toast(msg, err){
   const t = $("#toast"); t.textContent = msg;
@@ -405,7 +475,7 @@ function saveSession(s){
   if (s) localStorage.setItem(LS_SESSION, JSON.stringify(s));
   else localStorage.removeItem(LS_SESSION);
 }
-function clearSession(){ saveSession(null); profile = null; savedIds = new Set(); }
+function clearSession(){ saveSession(null); profile = null; savedIds = new Set(); myPerms = null; }
 async function refreshSession(){
   if (!session || !session.refresh_token) return false;
   try {
@@ -426,6 +496,7 @@ async function loadProfile(){
   if (!session) return;
   const rows = await rest("profiles", "id=eq." + session.user.id + "&select=*");
   profile = rows && rows[0] ? rows[0] : null;
+  await loadPermissions();
   if (isApproved()){
     try {
       const s = await rest("saved_vendors", "user_id=eq." + profile.id + "&select=vendor_id");
@@ -521,9 +592,10 @@ function renderNav(){
   $("#roleChip").className = "chip" + (isAdmin() ? " gold" : "");
   let items;
   if (isApproved()){
-    items = [["home","Home",ICONS.home],["vendors","Vendors",ICONS.store],
-             ["marketplace","Marketplace",ICONS.market],["add","Add",ICONS.plus],
-             ["saved","Saved",ICONS.bookmark],["profile","Profile",ICONS.user]];
+    items = [["home","Home",ICONS.home],["vendors","Vendors",ICONS.store]];
+    if (hasPerm("marketplace_access")) items.push(["marketplace","Marketplace",ICONS.market]);
+    if (hasPerm("vendor_add")) items.push(["add","Add",ICONS.plus]);
+    items.push(["saved","Saved",ICONS.bookmark],["profile","Profile",ICONS.user]);
   } else if (session){
     items = [["home","Home",ICONS.home],["categories","Categories",ICONS.grid],["profile","Profile",ICONS.user]];
   } else {
@@ -539,13 +611,13 @@ function go(key, arg){
   navStack = [];
   currentNav = (key === "guestCategory") ? "categories" :
                (key === "vendor" || key === "editVendor") ? "vendors" :
-               (key === "admin" || key === "signup" || key === "request" || key === "bulk") ? "profile" : key;
+               (key === "admin" || key === "studio" || key === "signup" || key === "request" || key === "bulk") ? "profile" : key;
   renderNav();
   window.scrollTo({top:0});
   ({home:viewHome, categories:viewCategories, guestCategory:viewGuestCategory,
     vendors:viewVendors, vendor:viewVendor, marketplace:viewMarketplace, add:() => viewVendorForm(null),
     editVendor:viewVendorForm, saved:viewSaved, profile:viewProfile,
-    login:viewLogin, signup:viewSignup, request:viewRequest, admin:viewAdmin, bulk:viewBulkImport}[key] || viewHome)(arg);
+    login:viewLogin, signup:viewSignup, request:viewRequest, admin:viewAdmin, studio:viewAccessStudio, bulk:viewBulkImport}[key] || viewHome)(arg);
 }
 function pushView(fn){ navStack.push(fn); window.scrollTo({top:0}); fn(); }
 function back(){
@@ -902,13 +974,16 @@ function viewProfile(){
       ${isApproved() ? `
       <button class="menurow" onclick="go('saved')"><span class="ic">${ICONS.bookmark}</span>
         <span>Saved Vendors<span class="sub">Vendors you bookmarked</span></span><span class="chev">${ICONS.chev}</span></button>
-      <button class="menurow" onclick="go('add')"><span class="ic">${ICONS.plus}</span>
-        <span>Add Vendor<span class="sub">Add a new vendor profile</span></span><span class="chev">${ICONS.chev}</span></button>
-      <button class="menurow" onclick="go('bulk')"><span class="ic">${ICONS.inbox}</span>
-        <span>Bulk Import<span class="sub">Upload many vendors from the Excel template</span></span><span class="chev">${ICONS.chev}</span></button>` : `
+      ${hasPerm("vendor_add") ? `<button class="menurow" onclick="go('add')"><span class="ic">${ICONS.plus}</span>
+        <span>Add Vendor<span class="sub">Add a new vendor profile</span></span><span class="chev">${ICONS.chev}</span></button>` : ""}
+      ${hasPerm("bulk_import") ? `<button class="menurow" onclick="go('bulk')"><span class="ic">${ICONS.inbox}</span>
+        <span>Bulk Import<span class="sub">Upload many vendors from the Excel template</span></span><span class="chev">${ICONS.chev}</span></button>` : ""}` : `
       <button class="menurow" onclick="refreshProfile()"><span class="ic">${ICONS.shield}</span>
         <span>Check Approval Status<span class="sub">See if an Admin approved you</span></span><span class="chev">${ICONS.chev}</span></button>`}
-      ${isAdmin() ? `
+      ${isSuperAdmin() ? `
+      <button class="menurow" onclick="go('studio')"><span class="ic">${ICONS.lock}</span>
+        <span>Access Studio<span class="sub">Users, roles and role-wise access — Super Admin only</span></span><span class="chev">${ICONS.chev}</span></button>` : ""}
+      ${(isAdmin() || hasPerm("approve_users") || hasPerm("category_manage") || hasPerm("backup_download")) ? `
       <button class="menurow" onclick="go('admin')"><span class="ic">${ICONS.shield}</span>
         <span>${isSuperAdmin() ? "Super Admin Panel" : "Admin Panel"}<span class="sub">${isSuperAdmin()
           ? "Access requests, delete requests, users, categories, backup"
@@ -1113,7 +1188,7 @@ function vendorCard(v){
       <div style="margin-top:4px">${Number(v.rating_avg) > 0
         ? `${stars(v.rating_avg)} <b>${Number(v.rating_avg).toFixed(1)}</b> <span class="small">(${v.review_count} review${v.review_count===1?"":"s"})</span>`
         : `<span class="small">No reviews yet</span>`}
-        <span class="badge ${docCount(v.vendor_documents) ? "" : "grey"}" style="margin-left:7px" title="Government documents collected">${docCount(v.vendor_documents)}/5 Docs</span>${scoreBadge(v)}</div>
+        ${hasPerm("documents_view") ? `<span class="badge ${docCount(v.vendor_documents) ? "" : "grey"}" style="margin-left:7px" title="Government documents collected">${docCount(v.vendor_documents)}/5 Docs</span>` : ""}${scoreBadge(v)}</div>
       ${v.description ? `<div class="desc">${esc(v.description)}</div>` : ""}
       ${(() => { const cc = callContact(v), wc = waContact(v);
         if (!cc && !wc) return "";
@@ -1140,7 +1215,7 @@ function renderVendorList(){
     <div class="card empty"><div class="big">${ICONS.building}</div>
       <h4>${(window._vendors||[]).length ? "No matching vendors" : "No vendors yet"}</h4>
       <p>${(window._vendors||[]).length ? "Try a different search or category." : "Be the first to add a vendor profile."}</p>
-      <button class="btn primary" onclick="go('add')">+ Add Vendor</button></div>`;
+      ${hasPerm("vendor_add") ? `<button class="btn primary" onclick="go('add')">+ Add Vendor</button>` : ""}</div>`;
 }
 async function toggleSave(vendorId, btn){
   try {
@@ -1195,11 +1270,11 @@ async function viewVendor(id){
     if (!v){ app.innerHTML = `<div class="card empty" style="margin-top:22px"><div class="big">${ICONS.building}</div>
       <h4>Vendor not found</h4><p>This vendor may have been removed.</p>
       <button class="btn primary" onclick="go('vendors')">All Vendors</button></div>`; return; }
-    const canEdit = isAdmin() || v.created_by === profile.id;
+    const canEdit = hasPerm("vendor_edit_any") || (hasPerm("vendor_edit_own") && v.created_by === profile.id);
     const myReview = reviews.find(r => r.user_id === profile.id);
     const reviewerIds = [...new Set(reviews.map(r => r.user_id))];
     let reviewerNames = {};
-    if (isAdmin() && reviewerIds.length){
+    if ((isAdmin() || hasPerm("approve_users")) && reviewerIds.length){
       try {
         const ps = await rest("profiles","id=in.(" + reviewerIds.join(",") + ")&select=id,full_name,email");
         ps.forEach(p => reviewerNames[p.id] = p.full_name || p.email);
@@ -1256,17 +1331,18 @@ async function viewVendor(id){
           <div class="itemrow"><span class="dot"></span><div>
             <b>${esc(it.name)}</b>${it.brand ? ` <span class="badge grey">${esc(it.brand)}</span>` : ""}
             ${it.unit ? ` <span class="small">· per ${esc(it.unit)}</span>` : ""}
-            ${it.unit_price ? `<div class="sub"><span class="price" style="font-size:15px">${fmtPrice(it)}</span>${it.moq ? " · MOQ: " + esc(it.moq) : ""}${it.lead_time ? " · Lead time: " + esc(it.lead_time) : ""}</div>`
+            ${it.unit_price && hasPerm("view_prices") ? `<div class="sub"><span class="price" style="font-size:15px">${fmtPrice(it)}</span>${it.moq ? " · MOQ: " + esc(it.moq) : ""}${it.lead_time ? " · Lead time: " + esc(it.lead_time) : ""}</div>`
               : (it.moq || it.lead_time) ? `<div class="sub">${it.moq ? "MOQ: " + esc(it.moq) : ""}${it.moq && it.lead_time ? " · " : ""}${it.lead_time ? "Lead time: " + esc(it.lead_time) : ""}</div>` : ""}
             ${it.description ? `<div class="sub">${esc(it.description)}</div>` : ""}
             ${it.source_name ? `<div class="sub">Source: ${esc(it.source_name)}${it.source_location ? " · " + esc(it.source_location) : ""}</div>` : ""}
-          </div>${isAdmin() ? `<button class="remove" title="${isSuperAdmin() ? "Delete item" : "Request delete"}"
+          </div>${canDeleteBtn() ? `<button class="remove" title="${isSuperAdmin() ? "Delete item" : "Request delete"}"
             onclick="deleteEntity('item','${it.id}',${J('it.name + " (" + v.name + ")"')},'${v.id}')">${ICONS.trash}</button>` : ""}</div>`).join("")}</div>`).join("")}
 
+      ${hasPerm("documents_view") ? `
       <h3 class="sec"><span class="bar"></span>Government Documents
         <span class="badge ${docCount(documents) ? "" : "grey"}" style="margin-left:4px">${docCount(documents)}/5 collected</span></h3>
       <div class="card" style="padding:4px 16px">${documentsSection(documents, v.id, v.name)}</div>
-      <p class="small" style="margin:8px 2px 0">Documents are optional — collected only when the vendor provides them. Visible to approved members only.</p>
+      <p class="small" style="margin:8px 2px 0">Documents are optional — collected only when the vendor provides them. Visible to approved members only.</p>` : ""}
 
       ${v.visiting_card_path ? `
       <h3 class="sec"><span class="bar"></span>Visiting Card</h3>
@@ -1282,12 +1358,12 @@ async function viewVendor(id){
             <span style="margin-left:auto">${stars(r.rating)}</span></div>
             ${(r.quality_rating || r.delivery_rating) ? `<div class="small">${r.quality_rating ? "Quality ★" + r.quality_rating : ""}${r.quality_rating && r.delivery_rating ? " · " : ""}${r.delivery_rating ? "Delivery ★" + r.delivery_rating : ""}</div>` : ""}
             ${r.review_text ? `<p>${esc(r.review_text)}</p>` : ""}
-            ${isAdmin() ? `<button class="remove" onclick="deleteEntity('review','${r.id}',${J('"Review by " + (reviewerNames[r.user_id] || "member") + " (" + v.name + ")"')},'${v.id}')">${ICONS.trash} ${isSuperAdmin() ? "Delete review" : "Request delete"}</button>` : ""}
+            ${canDeleteBtn() ? `<button class="remove" onclick="deleteEntity('review','${r.id}',${J('"Review by " + (reviewerNames[r.user_id] || "member") + " (" + v.name + ")"')},'${v.id}')">${ICONS.trash} ${isSuperAdmin() ? "Delete review" : "Request delete"}</button>` : ""}
           </div>`).join("") :
           `<div class="empty" style="padding:22px"><div class="big">${ICONS.star}</div><h4>No reviews yet</h4>
            <p>Share your experience to help other members.</p></div>`}
-        <button class="btn primary block" style="margin-top:14px" onclick="reviewSheet('${v.id}', ${myReview ? myReview.rating : 0}, ${JSON.stringify(myReview ? (myReview.review_text||"") : "").replace(/"/g,"&quot;")})">
-          ${myReview ? ICONS.edit + " Edit My Review" : ICONS.star + " Write a Review"}</button>
+        ${hasPerm("review_write") ? `<button class="btn primary block" style="margin-top:14px" onclick="reviewSheet('${v.id}', ${myReview ? myReview.rating : 0}, ${JSON.stringify(myReview ? (myReview.review_text||"") : "").replace(/"/g,"&quot;")})">
+          ${myReview ? ICONS.edit + " Edit My Review" : ICONS.star + " Write a Review"}</button>` : ""}
       </div>
 
       ${similar.length ? `
@@ -1295,13 +1371,12 @@ async function viewVendor(id){
       <p class="small" style="margin:0 2px 10px">Other vendors in ${esc(catName(v.category_id) || "this category")}, highest score first — useful as alternative sources.</p>
       <div class="vlist">${similar.map(vendorCard).join("")}</div>` : ""}
 
-      ${canEdit || isAdmin() ? `
+      ${canEdit || canDeleteBtn() ? `
       <div style="display:flex;gap:10px;margin-top:16px">
         ${canEdit ? `<button class="btn" style="flex:1" onclick="go('editVendor','${v.id}')">${ICONS.edit} Edit Vendor</button>` : ""}
         ${isSuperAdmin() ? `<button class="btn danger" style="flex:1" onclick="deleteVendor('${v.id}', ${JSON.stringify(v.name).replace(/"/g,"&quot;")})">${ICONS.trash} Delete Vendor</button>`
-          : isAdmin() ? `<button class="btn danger" style="flex:1" onclick="deleteEntity('vendor','${v.id}', ${JSON.stringify(v.name).replace(/"/g,"&quot;")},'${v.id}')">${ICONS.trash} Request Delete</button>` : ""}
-      </div>
-      ${!canEdit && isAdmin() ? "" : ""}` : ""}`;
+          : canRequestDelete() ? `<button class="btn danger" style="flex:1" onclick="deleteEntity('vendor','${v.id}', ${JSON.stringify(v.name).replace(/"/g,"&quot;")},'${v.id}')">${ICONS.trash} Request Delete</button>` : ""}
+      </div>` : ""}`;
     if (v.visiting_card_path) loadCardImage(v.visiting_card_path);
   } catch(e){ app.innerHTML = errBox(e); }
 }
@@ -1318,7 +1393,7 @@ function contactRow(c, vendorName, vendorId){
       ${c.mobile ? `<a href="tel:+${intlNumber(c.mobile)}" title="Call ${esc(c.mobile)}">${ICONS.phone}Call</a>` : ""}
       ${waNum ? `<a class="wa" href="https://wa.me/${intlNumber(waNum)}" target="_blank" rel="noopener" title="WhatsApp">${ICONS.wa}WhatsApp</a>` : ""}
       ${c.email ? `<a class="mail" href="mailto:${esc(c.email)}" title="Email">${ICONS.mail}</a>` : ""}
-      ${isAdmin() ? `<a href="#" class="mail" style="color:#ffb3b3" title="${isSuperAdmin() ? "Delete contact" : "Request delete"}"
+      ${canDeleteBtn() ? `<a href="#" class="mail" style="color:#ffb3b3" title="${isSuperAdmin() ? "Delete contact" : "Request delete"}"
         onclick="event.preventDefault();deleteEntity('contact','${c.id}',${J('(c.name||"Contact") + " (" + (vendorName||"vendor") + ")"')},'${vendorId || ""}')">${ICONS.trash}</a>` : ""}
     </div></div>`;
 }
@@ -1336,6 +1411,7 @@ async function loadCardImage(path){
   }
 }
 function reviewSheet(vendorId, rating, text){
+  if (!hasPerm("review_write")){ toast("You do not have permission to write reviews.", true); return; }
   let picked = rating || 0;
   openSheet(`<h3>${rating ? "Edit Your Review" : "Write a Review"}</h3>
     <p class="sub">Your rating helps other members choose trusted vendors.</p>
@@ -1377,9 +1453,9 @@ function deleteVendor(id, name){
       } catch(e){ toast(e.message, true); }
     }, true);
 }
-/* ---- Delete workflow: Super Admin deletes directly; Admin sends a
-   delete request that the Super Admin confirms or rejects.
-   Approved Users never see delete buttons. ---- */
+/* ---- Delete workflow: Super Admin deletes directly; anyone with
+   the Request Delete permission (Admin by default) sends a delete
+   request that the Super Admin confirms or rejects. ---- */
 const DELETE_TABLES = {vendor:"vendors", contact:"vendor_contacts", item:"vendor_items",
   document:"vendor_documents", category:"categories",
   sourcing_source:"sourcing_sources", review:"reviews"};
@@ -1399,7 +1475,7 @@ function deleteEntity(type, id, label, vendorId){
       }, true);
     return;
   }
-  if (!isAdmin()){ toast("Only Admin can request a delete.", true); return; }
+  if (!canRequestDelete()){ toast("You do not have permission to request a delete.", true); return; }
   openSheet(`<h3>Request Delete</h3>
     <p class="sub">"${esc(label)}" will not be deleted now. The request goes to the
     Super Admin panel — it is deleted only if the Super Admin confirms.</p>
@@ -1455,6 +1531,9 @@ function refreshAfterDelete(type, vendorId){
 let formState = null;
 async function viewVendorForm(editId){
   if (!isApproved()) return go("login");
+  if (!editId && !hasPerm("vendor_add")){
+    toast("You do not have permission to add vendors.", true); return go("vendors");
+  }
   loading(editId ? "Loading vendor…" : "Preparing form…");
   try {
     await loadCategories();
@@ -1471,7 +1550,9 @@ async function viewVendorForm(editId){
       ]);
       if (!vs || !vs[0]){ toast("Vendor not found.", true); return go("vendors"); }
       v = vs[0];
-      if (!(isAdmin() || v.created_by === profile.id)){ toast("Only the member who added this vendor (or Admin / Super Admin) can edit it.", true); return go("vendors"); }
+      if (!(hasPerm("vendor_edit_any") || (hasPerm("vendor_edit_own") && v.created_by === profile.id))){
+        toast("You do not have permission to edit this vendor.", true); return go("vendors");
+      }
       contacts = cs.length ? cs : contacts;
       items = is.length ? is : items;
       (ds || []).forEach(d => { if (!documents[d.doc_type]) documents[d.doc_type] = d; });
@@ -1539,13 +1620,14 @@ function renderVendorForm(){
       <button type="button" class="btn small" onclick="addItemRow()">+ Add Item</button>
       <p class="small" style="margin:10px 2px 0">Tip: add unit price, MOQ and lead time for items — the Marketplace uses them to compare vendors and recommend the best source.</p>
 
+      ${hasPerm("documents_upload") ? `
       <h3 class="sec"><span class="bar"></span>Government Documents <span class="badge grey">Optional</span></h3>
       <p class="small" style="margin:0 2px 12px">Not compulsory. Upload whatever you could collect from the vendor — Trade License, TIN, BIN/VAT, NID, bank document. Leave the rest empty.</p>
-      <div id="docRows"></div>
+      <div id="docRows"></div>` : ""}
 
       <button class="btn primary block" id="vfBtn" type="submit" style="margin-top:22px">
         ${f.editId ? "Save Changes" : "Add Vendor"}</button>
-      <p class="small" style="text-align:center;margin:12px 0 0">${isSuperAdmin() ? "Only the Super Admin can delete vendor data." : isAdmin() ? "Removing saved contacts, items or documents sends a delete request to the Super Admin." : "Saved contacts and documents can only be removed by Admin / Super Admin."} Please enter correct information.</p>
+      <p class="small" style="text-align:center;margin:12px 0 0">${isSuperAdmin() ? "Only the Super Admin can delete vendor data." : canRequestDelete() ? "Removing saved contacts, items or documents sends a delete request to the Super Admin." : "Saved contacts and documents can only be removed with Super Admin approval."} Please enter correct information.</p>
     </form>`;
   renderContactRows(); renderItemRows(); renderDocRows();
   $("#cardFile").onchange = e => { if (e.target.files[0]) handleCardFile(e.target.files[0]); };
@@ -1592,7 +1674,7 @@ function renderContactRows(){
   $("#contactRows").innerHTML = formState.contacts.map((c,i) => `
     <div class="dynrow" data-contact="${i}">
       <div class="head"><b>Contact ${i+1}${c.is_primary ? " · Primary" : ""}</b>
-        ${formState.contacts.length > 1 && (isAdmin() || !c.id)
+        ${formState.contacts.length > 1 && (canDeleteBtn() || !c.id)
           ? `<button type="button" class="remove" onclick="removeContactRow(${i})">${c.id && !isSuperAdmin() ? "Request Delete" : "Remove"}</button>` : ""}</div>
       <div class="row2">
         <label class="f"><span>Person Name</span><input type="text" class="c-name" value="${esc(c.name||"")}" placeholder="Full name"></label>
@@ -1617,7 +1699,7 @@ function renderItemRows(){
   $("#itemRows").innerHTML = formState.items.map((it,i) => `
     <div class="dynrow" data-item="${i}">
       <div class="head"><b>Item ${i+1}</b>
-        ${formState.items.length > 1 ? `<button type="button" class="remove" onclick="removeItemRow(${i})">${it.id && isAdmin() && !isSuperAdmin() ? "Request Delete" : "Remove"}</button>` : ""}</div>
+        ${formState.items.length > 1 ? `<button type="button" class="remove" onclick="removeItemRow(${i})">${it.id && canRequestDelete() ? "Request Delete" : "Remove"}</button>` : ""}</div>
       <div class="row2">
         <label class="f"><span>Type</span>
           <select class="i-type">${Object.keys(ITEM_LABELS).map(t =>
@@ -1782,7 +1864,7 @@ async function saveVendor(e){
       if (isSuperAdmin()){
         const r = await restWrite("DELETE","vendor_contacts",undefined,"id=eq." + rc.id);
         if (!r || !r.length) deleteBlocked = true;
-      } else if (isAdmin()){
+      } else if (canRequestDelete()){
         await submitDeleteRequest("contact", rc.id, rc.label + " (" + payload.name + ")", vendorId, null);
         deleteRequested++;
       } else deleteBlocked = true;
@@ -1804,7 +1886,7 @@ async function saveVendor(e){
     for (const ri of f.removedItems){
       if (isSuperAdmin()){
         await restWrite("DELETE","vendor_items",undefined,"id=eq." + ri.id);
-      } else if (isAdmin()){
+      } else if (canRequestDelete()){
         await submitDeleteRequest("item", ri.id, ri.label + " (" + payload.name + ")", vendorId, null);
         deleteRequested++;
       } else {
@@ -1812,8 +1894,8 @@ async function saveVendor(e){
         await restWrite("PATCH","vendor_items",{is_active:false},"id=eq." + ri.id);
       }
     }
-    /* Government documents (optional): upload files, upsert rows, admin-only removal */
-    for (const dt of DOC_TYPES){
+    /* Government documents (optional): only with upload permission */
+    for (const dt of hasPerm("documents_upload") ? DOC_TYPES : []){
       const d = f.documents[dt.key]; if (!d) continue;
       const file = f.docFiles[dt.key];
       let filePath = d.file_path || null, fileName = d.file_name || null;
@@ -1847,7 +1929,7 @@ async function saveVendor(e){
           try { await api("/storage/v1/object/vendor-documents/" +
             rd.file_path.split("/").map(encodeURIComponent).join("/"), {method:"DELETE"}); } catch(e){}
         }
-      } else if (isAdmin()){
+      } else if (canRequestDelete()){
         await submitDeleteRequest("document", rd.id, (rd.label || "Document") + " (" + payload.name + ")", vendorId, null);
         deleteRequested++;
       } else deleteBlocked = true;
@@ -1855,7 +1937,7 @@ async function saveVendor(e){
     audit(f.editId ? "update" : "create","vendors",vendorId,{name:payload.name});
     toast(f.editId ? "Vendor updated successfully." : "Vendor added successfully!");
     if (deleteRequested) toast(deleteRequested + " delete request(s) sent to Super Admin for confirmation.");
-    if (deleteBlocked) toast("Note: saved contacts/documents can only be removed by Admin / Super Admin.", true);
+    if (deleteBlocked) toast("Note: saved contacts/documents can only be removed with Super Admin approval.", true);
     navStack = [];
     currentNav = "vendors"; renderNav();
     pushView(() => viewVendor(vendorId));
@@ -1955,7 +2037,7 @@ function documentsSection(documents, vendorId, vendorName){
       <div class="info"><b>${dt.label}</b> ${badge}
         ${lines.length ? `<div class="sub">${lines.join("<br>")}</div>` : ""}</div>
       ${d && d.file_path ? `<button class="btn small" onclick="viewDocument('${esc(d.file_path)}')">${ICONS.eye} View</button>` : ""}
-      ${d && d.id && isAdmin() ? `<button class="remove" title="${isSuperAdmin() ? "Delete document" : "Request delete"}"
+      ${d && d.id && canDeleteBtn() ? `<button class="remove" title="${isSuperAdmin() ? "Delete document" : "Request delete"}"
         onclick="deleteEntity('document','${d.id}',${J('dt.label + " (" + (vendorName||"vendor") + ")"')},'${vendorId || ""}')">${ICONS.trash}</button>` : ""}
     </div>`;
   }).join("");
@@ -1999,9 +2081,9 @@ function renderDocRows(){
         <button type="button" class="remove" style="color:var(--mint)" onclick="viewDocument('${esc(d.file_path)}')">View</button></p>` : ""}
       ${d.id ? (isSuperAdmin()
         ? `<button type="button" class="remove" onclick="removeDocRow('${dt.key}')">Remove this document</button>`
-        : isAdmin()
+        : canRequestDelete()
         ? `<button type="button" class="remove" onclick="removeDocRow('${dt.key}')">Request document removal</button>`
-        : `<p class="small" style="margin:4px 2px">Only Admin / Super Admin can remove a saved document.</p>`) : ""}
+        : `<p class="small" style="margin:4px 2px">A saved document can only be removed with Super Admin approval.</p>`) : ""}
     </div>`;
   }).join("");
 }
@@ -2023,7 +2105,7 @@ function removeDocRow(key){
 
 /* ================= Marketplace ================= */
 let marketState = {q:"", tab:"search", scope:"all", results:null, sources:null, pool:null, allVendors:null};
-const fmtPrice = it => it && it.unit_price
+const fmtPrice = it => it && it.unit_price && hasPerm("view_prices")
   ? `<span class="cur">${esc(it.currency || "BDT")}</span> ${Number(it.unit_price).toLocaleString("en-US",{maximumFractionDigits:2})}`
   : "";
 function leadDays(t){
@@ -2033,6 +2115,15 @@ function leadDays(t){
   return u === "week" ? n * 7 : u === "month" ? n * 30 : n;
 }
 async function viewMarketplace(){
+  if (isApproved() && !hasPerm("marketplace_access")){
+    app.innerHTML = `
+      <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Marketplace</h3>
+      <div class="card empty"><div class="big">${ICONS.lock}</div>
+        <h4>No Marketplace access</h4>
+        <p>Your role does not include Marketplace access. Please contact the Super Admin if you need it.</p>
+        <button class="btn primary" onclick="go('vendors')">Browse Vendors</button></div>`;
+    return;
+  }
   if (!isApproved()){
     app.innerHTML = `
       <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Marketplace</h3>
@@ -2198,7 +2289,7 @@ function marketItemCard(it, note){
         </div>
       </div>
       <div style="text-align:right;flex:0 0 auto">
-        ${it.unit_price ? `<div class="price">${fmtPrice(it)}</div><div class="small">${it.unit ? "per " + esc(it.unit) : "unit price"}</div>`
+        ${it.unit_price && hasPerm("view_prices") ? `<div class="price">${fmtPrice(it)}</div><div class="small">${it.unit ? "per " + esc(it.unit) : "unit price"}</div>`
                         : `<span class="badge grey">Price not entered</span>`}
         ${it.moq ? `<div class="small" style="margin-top:5px">MOQ: ${esc(it.moq)}</div>` : ""}
         ${it.lead_time ? `<div class="small">Lead: ${esc(it.lead_time)}</div>` : ""}
@@ -2312,11 +2403,11 @@ async function renderMarketSources(){
     <div class="tabs" style="margin-top:4px">
       ${[["all","All"],["local","Local"],["international","International"],["online","Online"]].map(([k,label]) =>
         `<button class="${ms.scope===k?'on':''}" onclick="marketScope('${k}')">${label}</button>`).join("")}
-      ${isAdmin() ? `<button onclick="sourceSheet()" style="border-color:rgba(255,201,77,.5);color:var(--gold)">+ Add Source</button>` : ""}
+      ${hasPerm("sourcing_manage") ? `<button onclick="sourceSheet()" style="border-color:rgba(255,201,77,.5);color:var(--gold)">+ Add Source</button>` : ""}
     </div>
     <div class="vlist">${list.length ? list.map(sourceCard).join("") : `
       <div class="card empty"><div class="big">${ICONS.globe}</div><h4>No sources here yet</h4>
-      <p>${isAdmin() ? "Add a sourcing source with the button above." : "Sources will appear here once an Admin adds them."}</p></div>`}</div>`;
+      <p>${hasPerm("sourcing_manage") ? "Add a sourcing source with the button above." : "Sources will appear here once an Admin adds them."}</p></div>`}</div>`;
 }
 function marketScope(scope){ marketState.scope = scope; renderMarketSources(); }
 function sourceCard(s){
@@ -2334,16 +2425,17 @@ function sourceCard(s){
         </div>
       </div>
     </div>
-    ${(s.website || isAdmin()) ? `<div class="cardactions">
+    ${(s.website || hasPerm("sourcing_manage") || canDeleteBtn()) ? `<div class="cardactions">
       ${s.website ? `<a href="${esc(/^https?:\/\//i.test(s.website) ? s.website : "https://" + s.website)}" target="_blank" rel="noopener">${ICONS.external}Visit Website</a>` : ""}
-      ${isAdmin() ? `<a href="#" onclick="event.preventDefault();deactivateSource('${s.id}',${JSON.stringify(s.name).replace(/"/g,"&quot;")})"
-        style="background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.4);color:#ffb3b3">${ICONS.ban}Deactivate</a>
-      <a href="#" onclick="event.preventDefault();deleteEntity('sourcing_source','${s.id}',${JSON.stringify(s.name).replace(/"/g,"&quot;")},'')"
+      ${hasPerm("sourcing_manage") ? `<a href="#" onclick="event.preventDefault();deactivateSource('${s.id}',${JSON.stringify(s.name).replace(/"/g,"&quot;")})"
+        style="background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.4);color:#ffb3b3">${ICONS.ban}Deactivate</a>` : ""}
+      ${canDeleteBtn() ? `<a href="#" onclick="event.preventDefault();deleteEntity('sourcing_source','${s.id}',${JSON.stringify(s.name).replace(/"/g,"&quot;")},'')"
         style="background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.4);color:#ffb3b3">${ICONS.trash}${isSuperAdmin() ? "Delete" : "Request Delete"}</a>` : ""}
     </div>` : ""}
   </div>`;
 }
 function sourceSheet(){
+  if (!hasPerm("sourcing_manage")){ toast("You do not have permission to manage sourcing sources.", true); return; }
   openSheet(`<h3>Add Sourcing Source</h3>
     <p class="sub">A market, platform or country source members can buy from.</p>
     <label class="f"><span>Source Name <span class="req">*</span></span>
@@ -2383,6 +2475,7 @@ async function saveSource(){
   } catch(e){ toast(e.message, true); btn.disabled = false; btn.textContent = "Add Source"; }
 }
 function deactivateSource(id, name){
+  if (!hasPerm("sourcing_manage")){ toast("You do not have permission to manage sourcing sources.", true); return; }
   confirmSheet("Deactivate this source?",
     `"${name}" will be hidden from the Marketplace. You can re-activate it later from the database.`,
     "Deactivate", async () => {
@@ -2399,12 +2492,18 @@ function deactivateSource(id, name){
 /* ================= Super Admin ================= */
 let adminTab = "requests";
 async function viewAdmin(tab){
-  if (!isAdmin()){ toast("Admin access only.", true); return go("profile"); }
+  if (!(isAdmin() || hasPerm("approve_users") || hasPerm("category_manage") || hasPerm("backup_download"))){
+    toast("Admin access only.", true); return go("profile");
+  }
   if (tab) adminTab = tab;
-  const tabs = isSuperAdmin()
-    ? [["requests","Access Requests"],["deletes","Delete Requests"],["users","Users"],["categories","Categories"],["backup","Backup"]]
-    : [["requests","Access Requests"],["users","Users"],["categories","Categories"],["mydeletes","My Delete Requests"]];
-  if (!tabs.some(([k]) => k === adminTab)) adminTab = "requests";
+  const tabs = [];
+  if (isSuperAdmin() || hasPerm("approve_users")) tabs.push(["requests","Access Requests"]);
+  if (isSuperAdmin()) tabs.push(["deletes","Delete Requests"]);
+  if (isSuperAdmin() || hasPerm("approve_users")) tabs.push(["users","Users"]);
+  if (isSuperAdmin() || hasPerm("category_manage")) tabs.push(["categories","Categories"]);
+  if (!isSuperAdmin() && canRequestDelete()) tabs.push(["mydeletes","My Delete Requests"]);
+  if (isSuperAdmin() || hasPerm("backup_download")) tabs.push(["backup","Backup"]);
+  if (!tabs.some(([k]) => k === adminTab)) adminTab = tabs.length ? tabs[0][0] : "requests";
   loading("Loading admin panel…");
   try {
     const [requests, profiles, deleteReqs] = await Promise.all([
@@ -2546,6 +2645,7 @@ function adminRequests(requests, profiles){
     <p>New requests from the Request Access form will appear here.</p></div>`;
 }
 async function reviewRequest(id, status){
+  if (!hasPerm("approve_users")){ toast("You do not have permission to approve users.", true); return; }
   const req = (window._adminRequests || []).find(r => r.id === id);
   const email = req ? req.email : "";
   try {
@@ -2567,12 +2667,12 @@ async function reviewRequest(id, status){
 function adminUsers(profiles){
   const el = $("#adminBody");
   el.innerHTML = `
-    ${isSuperAdmin() ? "" : `<p class="small" style="margin:0 2px 12px">As Admin you can approve or reject new users.
+    ${isSuperAdmin() ? "" : `<p class="small" style="margin:0 2px 12px">You can approve or reject new users.
       Only the Super Admin can make someone Admin or change Admin accounts.</p>`}
     <div class="vlist">${profiles.map(p => {
     const manageable = isSuperAdmin()
       ? p.id !== profile.id
-      : (p.id !== profile.id && ["pending","approved","rejected"].includes(p.role));
+      : (hasPerm("approve_users") && p.id !== profile.id && ["pending","approved","rejected"].includes(p.role));
     return `
     <div class="card">
       <div style="display:flex;gap:11px;align-items:center">
@@ -2606,6 +2706,7 @@ function adminUsers(profiles){
     </div>`; }).join("")}</div>`;
 }
 async function adminSetUserAccess(id, role){
+  if (!hasPerm("approve_users")){ toast("You do not have permission to approve users.", true); return; }
   try {
     await restWrite("PATCH","profiles",{role, is_active: role === "approved" ? true : undefined},"id=eq." + id);
     audit("role_change","profiles",id,{role});
@@ -2623,6 +2724,7 @@ async function setUserRole(id){
   } catch(e){ toast(e.message, true); }
 }
 async function toggleUserActive(id, currentlyActive){
+  if (!isSuperAdmin() && !hasPerm("approve_users")){ toast("You do not have permission to change user access.", true); return; }
   try {
     await restWrite("PATCH","profiles",{is_active:!currentlyActive},"id=eq." + id);
     audit(currentlyActive ? "deactivate" : "activate","profiles",id,{});
@@ -2631,6 +2733,7 @@ async function toggleUserActive(id, currentlyActive){
   } catch(e){ toast(e.message, true); }
 }
 function adminCategories(){
+  if (!hasPerm("category_manage")){ toast("You do not have permission to manage categories.", true); return; }
   const el = $("#adminBody");
   el.innerHTML = `
     <form class="card" id="catForm" style="margin-bottom:14px">
@@ -2653,7 +2756,7 @@ function adminCategories(){
       ${categories.map(c => `<div class="kv"><span class="k"><span class="inline-ic">${catSvg(c.name)}</span>${esc(c.name)}</span>
         <span class="v"><span class="badge grey">${esc(c.kind||"both")}</span>
         <button class="remove" style="margin-left:10px" onclick="deactivateCategory('${c.id}',${JSON.stringify(c.name).replace(/"/g,"&quot;")})">Deactivate</button>
-        <button class="remove" onclick="deleteEntity('category','${c.id}',${JSON.stringify(c.name).replace(/"/g,"&quot;")},'')">${isSuperAdmin() ? "Delete" : "Request Delete"}</button></span></div>`).join("")}
+        ${canDeleteBtn() ? `<button class="remove" onclick="deleteEntity('category','${c.id}',${JSON.stringify(c.name).replace(/"/g,"&quot;")},'')">${isSuperAdmin() ? "Delete" : "Request Delete"}</button>` : ""}</span></div>`).join("")}
     </div>`;
   $("#catForm").onsubmit = async e => {
     e.preventDefault();
@@ -2673,6 +2776,7 @@ function adminCategories(){
   };
 }
 function deactivateCategory(id, name){
+  if (!hasPerm("category_manage")){ toast("You do not have permission to manage categories.", true); return; }
   confirmSheet("Deactivate category?",
     `"${name}" will be hidden from guests and members. Vendors in it are not deleted.`,
     "Deactivate", async () => {
@@ -2694,6 +2798,7 @@ function adminBackup(){
     </div>`;
 }
 async function downloadBackup(){
+  if (!hasPerm("backup_download")){ toast("You do not have permission to download the backup.", true); return; }
   const btn = $("#bkBtn"); btn.disabled = true; btn.textContent = "Preparing backup…";
   try {
     const [cats, vendors, contacts, items, reviews] = await Promise.all([
@@ -2718,6 +2823,197 @@ async function downloadBackup(){
   btn.disabled = false; btn.textContent = "⬇ Download Backup (JSON)";
 }
 
+
+/* ================= Access Studio (Super Admin only) =================
+   One place to manage every user, their role, and what each role
+   may do. Admin does not see this module — Admin keeps the
+   approval panel. Users are deactivated, never hard-deleted. */
+let studioTab = "users";
+let studioFilter = {q:"", role:""};
+async function viewAccessStudio(tab){
+  if (!isSuperAdmin()){ toast("Access Studio is for the Super Admin only.", true); return go("profile"); }
+  if (tab) studioTab = tab;
+  loading("Loading Access Studio…");
+  try {
+    const [profiles, perms] = await Promise.all([
+      rest("profiles","select=*&order=created_at.asc&limit=500"),
+      rest("role_permissions","select=*").catch(() => null)
+    ]);
+    window._studioUsers = profiles;
+    window._studioPerms = perms;   /* null = patch not run yet */
+    const counts = r => profiles.filter(p => p.role === r).length;
+    app.innerHTML = `
+      <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Access Studio</h3>
+      <p class="small" style="margin:0 2px 4px">Manage every user, assign roles, and control what each role can access. Super Admin only.</p>
+      <div class="stats">
+        <div class="stat"><b>${profiles.length}</b><span>All Users</span></div>
+        <div class="stat"><b>${counts("admin")}</b><span>Admins</span></div>
+        <div class="stat"><b>${counts("pending")}</b><span>Pending</span></div>
+      </div>
+      <div class="tabs">
+        <button class="${studioTab==='users'?'on':''}" onclick="viewAccessStudio('users')">Users</button>
+        <button class="${studioTab==='access'?'on':''}" onclick="viewAccessStudio('access')">Role Access</button>
+      </div>
+      <div id="studioBody"></div>`;
+    if (studioTab === "access") studioAccess();
+    else studioUsers();
+  } catch(e){ app.innerHTML = errBox(e); }
+}
+function studioUsers(){
+  const el = $("#studioBody"); if (!el) return;
+  el.innerHTML = `
+    <div class="searchbar"><div class="box">${ICONS.search}
+      <input type="text" placeholder="Search by name, email or ID…" value="${esc(studioFilter.q)}"
+        oninput="studioFilter.q=this.value;renderStudioUserList()"></div></div>
+    <div class="tabs" style="margin-top:2px">
+      ${[["","All"],["pending","Pending"],["approved","Approved Users"],["admin","Admins"],["rejected","Rejected"]]
+        .map(([k,l]) => `<button class="${studioFilter.role===k?'on':''}"
+          onclick="studioFilter.role='${k}';studioUsers()">${l}</button>`).join("")}
+    </div>
+    <div class="vlist" id="studioUserList"></div>`;
+  renderStudioUserList();
+}
+function renderStudioUserList(){
+  const el = $("#studioUserList"); if (!el) return;
+  const q = studioFilter.q.trim().toLowerCase();
+  const list = (window._studioUsers || []).filter(p =>
+    (!studioFilter.role || p.role === studioFilter.role) &&
+    (!q || [p.full_name, p.email, p.id, p.company, p.mobile]
+      .some(x => String(x || "").toLowerCase().includes(q))));
+  el.innerHTML = list.length ? list.map(p => {
+    const isSelf = p.id === profile.id;
+    const locked = isSelf || p.role === "super_admin";
+    return `
+    <div class="card">
+      <div style="display:flex;gap:11px;align-items:center">
+        <div class="avatar">${esc(initials(p.full_name || p.email))}</div>
+        <div style="flex:1;min-width:0"><b>${esc(p.full_name || "Member")}</b>
+          <div class="small" style="word-break:break-all">${esc(p.email || "")}</div>
+          <div class="small">ID ${esc(String(p.id).slice(0,8))} · joined ${fmtDate(p.created_at)}${p.company ? " · " + esc(p.company) : ""}${p.mobile ? " · " + esc(p.mobile) : ""}</div></div>
+        <span class="badge ${p.role==="super_admin"||p.role==="admin"?"gold":p.role==="approved"?"":p.role==="rejected"?"red":"grey"}">${esc(roleBadge(p.role))}</span>
+        ${!p.is_active ? '<span class="badge red">Inactive</span>' : ""}
+      </div>
+      ${locked
+        ? `<p class="small" style="margin:11px 0 0">${isSelf ? "This is you — Super Admin always has full access." : "Super Admin account — role is locked."}</p>`
+        : `<div style="display:flex;gap:9px;margin-top:13px;flex-wrap:wrap;align-items:center">
+            <select class="inline" onchange="studioSetRole('${p.id}', this.value)">
+              ${[["pending","Pending"],["approved","Approved User"],["admin","Admin"],["rejected","Rejected"]]
+                .map(([r,l]) => `<option value="${r}" ${p.role===r?"selected":""}>${l}</option>`).join("")}
+            </select>
+            <button class="btn small" onclick="studioEditUser('${p.id}')">${ICONS.edit} Edit</button>
+            <button class="btn small ${p.is_active?'danger':''}" onclick="studioToggleActive('${p.id}',${p.is_active})">
+              ${p.is_active ? "Deactivate" : "Reactivate"}</button>
+          </div>`}
+    </div>`;
+  }).join("") : `
+    <div class="card empty"><div class="big">${ICONS.users}</div><h4>No matching users</h4>
+    <p>Try a different search or role filter.</p></div>`;
+}
+async function studioSetRole(id, role){
+  const u = (window._studioUsers || []).find(p => p.id === id);
+  try {
+    await restWrite("PATCH","profiles",{role, is_active:true},"id=eq." + id);
+    audit("role_change","profiles",id,{role, via:"access_studio"});
+    toast((u ? (u.full_name || u.email) : "User") + " is now " + roleBadge(role) + ".");
+    viewAccessStudio("users");
+  } catch(e){ toast(e.message, true); viewAccessStudio("users"); }
+}
+function studioEditUser(id){
+  const u = (window._studioUsers || []).find(p => p.id === id);
+  if (!u) return;
+  openSheet(`<h3>Edit User</h3>
+    <p class="sub">${esc(u.email || "")} · ID ${esc(String(u.id).slice(0,8))} · ${esc(roleBadge(u.role))}</p>
+    <form id="suForm">
+      <label class="f"><span>Full name</span><input type="text" id="suName" value="${esc(u.full_name||"")}"></label>
+      <label class="f"><span>Mobile</span><input type="tel" id="suMobile" value="${esc(u.mobile||"")}"></label>
+      <label class="f"><span>Company</span><input type="text" id="suCompany" value="${esc(u.company||"")}"></label>
+      <button class="btn primary block" type="submit" id="suBtn">Save Changes</button>
+    </form>`);
+  $("#suForm").onsubmit = async e => {
+    e.preventDefault();
+    const btn = $("#suBtn"); btn.disabled = true; btn.textContent = "Saving…";
+    try {
+      await restWrite("PATCH","profiles",{
+        full_name: $("#suName").value.trim() || null,
+        mobile: $("#suMobile").value.trim() || null,
+        company: $("#suCompany").value.trim() || null
+      },"id=eq." + id);
+      audit("user_edit","profiles",id,{via:"access_studio"});
+      closeSheet(); toast("User updated.");
+      viewAccessStudio("users");
+    } catch(err){ toast(err.message, true); btn.disabled = false; btn.textContent = "Save Changes"; }
+  };
+}
+function studioToggleActive(id, currentlyActive){
+  const u = (window._studioUsers || []).find(p => p.id === id);
+  const who = u ? (u.full_name || u.email) : "This user";
+  confirmSheet(currentlyActive ? "Deactivate this user?" : "Reactivate this user?",
+    currentlyActive
+      ? `"${who}" will lose access immediately. The account and its data stay — you can reactivate anytime.`
+      : `"${who}" will regain access with their current role.`,
+    currentlyActive ? "Deactivate" : "Reactivate", async () => {
+      try {
+        await restWrite("PATCH","profiles",{is_active:!currentlyActive},"id=eq." + id);
+        audit(currentlyActive ? "deactivate" : "activate","profiles",id,{via:"access_studio"});
+        toast(currentlyActive ? "User deactivated." : "User reactivated.");
+        viewAccessStudio("users");
+      } catch(e){ toast(e.message, true); }
+    }, currentlyActive);
+}
+function studioPermValue(role, perm){
+  const rows = window._studioPerms;
+  if (rows){
+    const r = rows.find(x => x.role === role && x.permission === perm);
+    if (r) return !!r.allowed;
+  }
+  return !!(DEFAULT_PERMS[role] || {})[perm];
+}
+function studioAccess(){
+  const el = $("#studioBody"); if (!el) return;
+  const ready = window._studioPerms !== null;
+  el.innerHTML = `
+    ${ready ? "" : `<div class="banner">${ICONS.alert}<span>Role access is not set up in the database yet.
+      Run the v1.9 update (patch-v1.9-access-studio.sql) in Supabase, then reload. Showing current defaults.</span></div>`}
+    <p class="small" style="margin:0 2px 12px">Turn access on or off per role. Changes apply immediately —
+    no code change needed. <b>Super Admin always has full access</b> and cannot be limited.
+    Pending, rejected and guest users have no member access.</p>
+    <div class="card" style="padding:6px 16px">
+      <div class="permhead"><div class="info"><b>Permission</b></div>
+        <div class="col">Approved<br>User</div><div class="col">Admin</div></div>
+      ${PERMISSIONS.map(([key,label,sub]) => `
+      <div class="permrow">
+        <div class="info"><b>${label}</b><span class="sub">${sub}</span></div>
+        ${["approved","admin"].map(role => `
+        <button type="button" class="switch ${studioPermValue(role,key)?'on':''}"
+          ${ready ? "" : "disabled"} role="switch" aria-checked="${studioPermValue(role,key)}"
+          title="${label} — ${roleBadge(role)}"
+          onclick="studioTogglePerm('${role}','${key}',this)"></button>`).join("")}
+      </div>`).join("")}
+    </div>
+    <p class="small" style="margin:10px 2px 0">Note: Bulk Import, Marketplace, View Prices and Download Backup
+    are enforced in the app. The rest are also enforced in the database.</p>`;
+}
+async function studioTogglePerm(role, perm, btn){
+  const next = !studioPermValue(role, perm);
+  btn.disabled = true;
+  try {
+    await api("/rest/v1/role_permissions?on_conflict=role,permission", {
+      method:"POST",
+      headers:{"Prefer":"resolution=merge-duplicates,return=representation"},
+      body: JSON.stringify({role, permission:perm, allowed:next,
+        updated_by:profile.id, updated_at:new Date().toISOString()})
+    });
+    const rows = window._studioPerms || (window._studioPerms = []);
+    const r = rows.find(x => x.role === role && x.permission === perm);
+    if (r) r.allowed = next; else rows.push({role, permission:perm, allowed:next});
+    audit("permission_change","role_permissions",null,{role, permission:perm, allowed:next});
+    btn.classList.toggle("on", next);
+    btn.setAttribute("aria-checked", String(next));
+    const label = (PERMISSIONS.find(x => x[0] === perm) || [])[1] || perm;
+    toast(label + " " + (next ? "enabled" : "disabled") + " for " + roleBadge(role) + ".");
+  } catch(e){ toast(e.message, true); }
+  btn.disabled = false;
+}
 
 /* ================= Bulk Import (Excel template) ================= */
 let bulkData = null;
@@ -2819,6 +3115,13 @@ function parseGoogleSheetLink(url){
 }
 function viewBulkImport(){
   if (!isApproved()) return go("login");
+  if (!hasPerm("bulk_import")){
+    app.innerHTML = `<div class="card empty" style="margin-top:26px"><div class="big">${ICONS.lock}</div>
+      <h4>No Bulk Import access</h4>
+      <p>Your role does not include bulk import. Please contact the Super Admin if you need it.</p>
+      <button class="btn primary" onclick="go('vendors')">Browse Vendors</button></div>`;
+    return;
+  }
   bulkData = null;
   app.innerHTML = `
     ${backBtn}
