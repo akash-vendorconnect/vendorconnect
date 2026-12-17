@@ -273,6 +273,19 @@ input[type=file]{width:100%;background:rgba(0,0,0,.28);border:1px dashed rgba(14
 nav.bottom .inner{overflow-x:auto;scrollbar-width:none}
 nav.bottom .inner::-webkit-scrollbar{display:none}
 nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
+.scorecard{border:1px solid rgba(255,201,77,.4);background:linear-gradient(150deg,rgba(255,201,77,.1),rgba(45,255,143,.06) 55%,rgba(255,255,255,.03))}
+.scorehead{display:flex;gap:16px;align-items:center}
+.scorebig{font-size:44px;font-weight:800;line-height:1;color:var(--neon)}
+.scorebig small{font-size:15px;color:var(--muted);font-weight:700}
+.scorerow{margin:11px 0}
+.scorerow .lab{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.scorerow .lab b{font-weight:700}
+.scorerow .lab .pts{color:var(--muted);white-space:nowrap}
+.scorerow .note{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5}
+.scorerow .track{height:8px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;margin-top:5px}
+.scorerow .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--neon),var(--gold))}
+.altnote{display:inline-block;font-size:11.5px;font-weight:700;color:var(--gold);background:rgba(255,201,77,.1);
+  border:1px solid rgba(255,201,77,.35);border-radius:999px;padding:2.5px 9px;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -285,7 +298,7 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
     <span class="chip" id="roleChip">Guest</span>
   </header>
   <main id="app"></main>
-  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 1.6.1</span></div>
+  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 1.7</span></div>
 </div>
 <nav class="bottom"><div class="inner" id="bottomNav"></div></nav>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -295,8 +308,8 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
 /* ================= Config ================= */
 const SUPABASE_URL = "https://cdarzlhegnhmogilhmhk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sqoA9AXO5dkA_FNgo_kMgg_aASmESe7";
-const APP_VERSION_CODE = 8;
-const APP_VERSION_NAME = "1.6.1";
+const APP_VERSION_CODE = 9;
+const APP_VERSION_NAME = "1.7";
 const LS_SESSION = "vc_session_v1";
 
 /* ================= State ================= */
@@ -943,7 +956,7 @@ async function viewVendors(categoryId){
   loading("Loading vendors…");
   try {
     await loadCategories();
-    const vendors = await rest("vendors","select=*,vendor_contacts(mobile,has_whatsapp,whatsapp,is_primary),vendor_documents(doc_type,file_path,doc_number)&deleted_at=is.null&order=rating_avg.desc,review_count.desc,name.asc&limit=500");
+    const vendors = await rest("vendors","select=*,vendor_contacts(mobile,email,has_whatsapp,whatsapp,is_primary),vendor_documents(doc_type,file_path,doc_number,expiry_date),vendor_items(unit_price,is_active)&deleted_at=is.null&order=rating_avg.desc,review_count.desc,name.asc&limit=500");
     app.innerHTML = `
       <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Vendors
         <span class="badge grey" style="margin-left:4px">${vendors.length}</span></h3>
@@ -957,6 +970,7 @@ async function viewVendors(categoryId){
         </select>
         <select onchange="vendorFilter.sort=this.value;renderVendorList()">
           <option value="rating" ${vendorFilter.sort==="rating"?"selected":""}>Top Rated</option>
+          <option value="score" ${vendorFilter.sort==="score"?"selected":""}>Highest Score</option>
           <option value="name" ${vendorFilter.sort==="name"?"selected":""}>Name A–Z</option>
           <option value="new" ${vendorFilter.sort==="new"?"selected":""}>Newest First</option>
         </select>
@@ -1000,6 +1014,86 @@ function sortedContacts(v){
 }
 function callContact(v){ return sortedContacts(v).find(c => c.mobile) || null; }
 function waContact(v){ return sortedContacts(v).find(c => c.has_whatsapp && (c.whatsapp || c.mobile)) || null; }
+
+/* ================= Vendor Scorecard =================
+   Computed in the app from data already entered — no extra entry needed.
+   Rating & reviews 30 · Documents 25 · Verified 10 · Product range 15 ·
+   Contact completeness 10 · Price transparency 10. Approved members only;
+   guest views never show scores. */
+function vendorScore(v, contacts, items, documents){
+  contacts = contacts || v.vendor_contacts || [];
+  items = (items || v.vendor_items || []).filter(i => i.is_active !== false);
+  documents = documents || v.vendor_documents || [];
+  const parts = [];
+  const rc = Number(v.review_count) || 0, ra = Number(v.rating_avg) || 0;
+  parts.push({label:"Rating & Reviews", max:30,
+    got: rc > 0 ? (ra / 5) * 24 + Math.min(rc, 5) / 5 * 6 : 0,
+    note: rc > 0 ? "★ " + ra.toFixed(1) + " from " + rc + " review" + (rc === 1 ? "" : "s")
+                 : "No reviews yet — rating will count once members review this vendor"});
+  const dc = docCount(documents);
+  const today = new Date(); today.setHours(0,0,0,0);
+  let expired = 0, expiring = 0;
+  documents.forEach(d => {
+    if (!CORE_DOC_KEYS.includes(d.doc_type) || !(d.file_path || d.doc_number) || !d.expiry_date) return;
+    const days = Math.round((new Date(d.expiry_date + "T00:00:00") - today) / 86400000);
+    if (days < 0) expired++; else if (days <= 30) expiring++;
+  });
+  parts.push({label:"Government Documents", max:25,
+    got: Math.max(0, dc / 5 * 25 - expired * 4 - expiring * 2),
+    note: dc + " of 5 core documents collected" +
+      (expired ? " · " + expired + " expired — renewal needed" : "") +
+      (expiring ? " · " + expiring + " expiring within 30 days" : "")});
+  parts.push({label:"Verified Status", max:10, got: v.is_verified ? 10 : 0,
+    note: v.is_verified ? "Marked as a verified vendor" : "Not verified yet"});
+  parts.push({label:"Product & Service Range", max:15,
+    got: Math.min(items.length, 10) / 10 * 15,
+    note: items.length ? items.length + " product/service item" + (items.length === 1 ? "" : "s") + " listed"
+                       : "No products or services listed yet"});
+  const hasMobile = contacts.some(c => c.mobile), hasEmail = contacts.some(c => c.email);
+  const hasAddr = !!(v.address || v.area), hasWeb = !!v.website;
+  const present = [hasMobile && "mobile", hasEmail && "email", hasAddr && "address", hasWeb && "website"].filter(Boolean);
+  parts.push({label:"Contact Completeness", max:10,
+    got: (hasMobile ? 3 : 0) + (hasEmail ? 2.5 : 0) + (hasAddr ? 2.5 : 0) + (hasWeb ? 2 : 0),
+    note: present.length ? "Available: " + present.join(", ") : "No contact details entered yet"});
+  const priced = items.filter(i => Number(i.unit_price) > 0).length;
+  parts.push({label:"Price Transparency", max:10,
+    got: items.length ? priced / items.length * 10 : 0,
+    note: items.length ? priced + " of " + items.length + " items have a unit price"
+                       : "Prices will count once items are listed"});
+  const total = Math.round(parts.reduce((s,p) => s + p.got, 0));
+  const grade = total >= 80 ? "Excellent" : total >= 65 ? "Good" :
+                total >= 50 ? "Average" : "Needs Improvement";
+  return {total, grade, parts, limited: rc === 0};
+}
+const scoreBadgeClass = g => g === "Excellent" ? "" : g === "Good" ? "gold" :
+                             g === "Average" ? "grey" : "red";
+function scoreBadge(v){
+  const s = vendorScore(v);
+  return `<span class="badge ${scoreBadgeClass(s.grade)}" style="margin-left:7px" title="Vendor score — see the profile for the full scorecard">Score ${s.total} · ${s.grade}</span>`;
+}
+function scorecardSection(v, contacts, items, documents){
+  const s = vendorScore(v, contacts, items, documents);
+  return `
+      <h3 class="sec"><span class="bar"></span>Vendor Scorecard</h3>
+      <div class="card scorecard">
+        <div class="scorehead">
+          <div class="scorebig">${s.total}<small> / 100</small></div>
+          <div>
+            <span class="badge ${scoreBadgeClass(s.grade)}" style="font-size:12.5px;padding:5px 13px">${s.grade}</span>
+            <div class="small" style="margin-top:7px;line-height:1.55">Based on rating, documents, verification,
+              product range, contact details and price transparency.</div>
+          </div>
+        </div>
+        ${s.parts.map(p => `
+        <div class="scorerow">
+          <div class="lab"><b>${p.label}</b><span class="pts">${Math.round(p.got)} / ${p.max}</span></div>
+          <div class="track"><div class="fill" style="width:${Math.max(0, Math.min(100, p.got / p.max * 100))}%"></div></div>
+          <div class="note">${esc(p.note)}</div>
+        </div>`).join("")}
+        ${s.limited ? `<p class="small" style="margin:10px 0 0">Limited data so far — this score becomes more
+          reliable as reviews, documents and prices are added.</p>` : ""}
+      </div>`;
+}
 function vendorCard(v){
   const saved = savedIds.has(v.id);
   return `<div class="card vcard" onclick="openVendor('${v.id}')" role="button">
@@ -1012,7 +1106,7 @@ function vendorCard(v){
       <div style="margin-top:4px">${Number(v.rating_avg) > 0
         ? `${stars(v.rating_avg)} <b>${Number(v.rating_avg).toFixed(1)}</b> <span class="small">(${v.review_count} review${v.review_count===1?"":"s"})</span>`
         : `<span class="small">No reviews yet</span>`}
-        <span class="badge ${docCount(v.vendor_documents) ? "" : "grey"}" style="margin-left:7px" title="Government documents collected">${docCount(v.vendor_documents)}/5 Docs</span></div>
+        <span class="badge ${docCount(v.vendor_documents) ? "" : "grey"}" style="margin-left:7px" title="Government documents collected">${docCount(v.vendor_documents)}/5 Docs</span>${scoreBadge(v)}</div>
       ${v.description ? `<div class="desc">${esc(v.description)}</div>` : ""}
       ${(() => { const cc = callContact(v), wc = waContact(v);
         if (!cc && !wc) return "";
@@ -1030,7 +1124,9 @@ function renderVendorList(){
   let list = (window._vendors || []).filter(v =>
     (!vendorFilter.category || v.category_id === vendorFilter.category) &&
     (!vendorFilter.q || v.name.toLowerCase().includes(vendorFilter.q.trim().toLowerCase())));
-  if (vendorFilter.sort === "name") list.sort((a,b) => a.name.localeCompare(b.name));
+  if (vendorFilter.sort === "score") list.sort((a,b) =>
+    vendorScore(b).total - vendorScore(a).total || (b.rating_avg - a.rating_avg));
+  else if (vendorFilter.sort === "name") list.sort((a,b) => a.name.localeCompare(b.name));
   else if (vendorFilter.sort === "new") list.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
   else list.sort((a,b) => (b.rating_avg - a.rating_avg) || (b.review_count - a.review_count));
   el.innerHTML = list.length ? list.map(vendorCard).join("") : `
@@ -1062,7 +1158,7 @@ async function viewSaved(){
     let vendors = [];
     if (rows.length){
       const ids = rows.map(r => r.vendor_id).join(",");
-      vendors = await rest("vendors","select=*,vendor_contacts(mobile,has_whatsapp,whatsapp,is_primary),vendor_documents(doc_type,file_path,doc_number)&deleted_at=is.null&id=in.(" + ids + ")");
+      vendors = await rest("vendors","select=*,vendor_contacts(mobile,email,has_whatsapp,whatsapp,is_primary),vendor_documents(doc_type,file_path,doc_number,expiry_date),vendor_items(unit_price,is_active)&deleted_at=is.null&id=in.(" + ids + ")");
       const order = {}; rows.forEach((r,i) => order[r.vendor_id] = i);
       vendors.sort((a,b) => order[a.id] - order[b.id]);
     }
@@ -1104,6 +1200,16 @@ async function viewVendor(id){
     }
     const grouped = {};
     items.forEach(it => { (grouped[it.item_type] = grouped[it.item_type] || []).push(it); });
+    let similar = [];
+    if (v.category_id){
+      try {
+        const rows = await rest("vendors","select=*," +
+          "vendor_contacts(mobile,email,has_whatsapp,whatsapp,is_primary)," +
+          "vendor_documents(doc_type,file_path,doc_number,expiry_date),vendor_items(unit_price,is_active)" +
+          "&deleted_at=is.null&category_id=eq." + v.category_id + "&id=neq." + v.id + "&limit=60");
+        similar = (rows || []).sort((a,b) => vendorScore(b).total - vendorScore(a).total).slice(0, 4);
+      } catch(e){ similar = []; }
+    }
     app.innerHTML = `
       ${backBtn}
       <section class="hero" style="padding:24px 22px">
@@ -1128,6 +1234,8 @@ async function viewVendor(id){
         ${v.website ? `<div class="kv"><span class="k"><span class="inline-ic">${ICONS.globe}</span>Website</span><span class="v"><a href="${esc(/^https?:\/\//i.test(v.website) ? v.website : "https://" + v.website)}" target="_blank" rel="noopener" style="color:var(--mint)">${esc(v.website)}</a></span></div>` : ""}
         <div class="kv"><span class="k">Added on</span><span class="v">${fmtDate(v.created_at)}</span></div>
       </div>
+
+      ${scorecardSection(v, contacts, items, documents)}
 
       <h3 class="sec"><span class="bar"></span>Contacts</h3>
       <div class="card" style="padding:4px 16px">
@@ -1172,6 +1280,11 @@ async function viewVendor(id){
         <button class="btn primary block" style="margin-top:14px" onclick="reviewSheet('${v.id}', ${myReview ? myReview.rating : 0}, ${JSON.stringify(myReview ? (myReview.review_text||"") : "").replace(/"/g,"&quot;")})">
           ${myReview ? ICONS.edit + " Edit My Review" : ICONS.star + " Write a Review"}</button>
       </div>
+
+      ${similar.length ? `
+      <h3 class="sec"><span class="bar"></span>Similar Vendors</h3>
+      <p class="small" style="margin:0 2px 10px">Other vendors in ${esc(catName(v.category_id) || "this category")}, highest score first — useful as alternative sources.</p>
+      <div class="vlist">${similar.map(vendorCard).join("")}</div>` : ""}
 
       ${canEdit || isAdmin() ? `
       <div style="display:flex;gap:10px;margin-top:16px">
@@ -1803,7 +1916,7 @@ function removeDocRow(key){
 }
 
 /* ================= Marketplace ================= */
-let marketState = {q:"", tab:"search", scope:"all", results:null, sources:null};
+let marketState = {q:"", tab:"search", scope:"all", results:null, sources:null, pool:null, allVendors:null};
 const fmtPrice = it => it && it.unit_price
   ? `<span class="cur">${esc(it.currency || "BDT")}</span> ${Number(it.unit_price).toLocaleString("en-US",{maximumFractionDigits:2})}`
   : "";
@@ -1827,6 +1940,7 @@ async function viewMarketplace(){
         </div></div>`;
     return;
   }
+  if (!categories.length){ try { await loadCategories(); } catch(e){} }
   renderMarketplace();
 }
 function renderMarketplace(){
@@ -1868,12 +1982,30 @@ async function marketSearch(){
   const box = $("#marketResults");
   if (box) box.innerHTML = `<div class="loading"><div class="spinner"></div>Comparing vendors…</div>`;
   try {
-    let qs = "select=*,vendors(id,name,rating_avg,review_count,area,city,vendor_contacts(mobile,has_whatsapp,whatsapp,is_primary))&is_active=eq.true&limit=200";
+    const vendorEmbed = "vendors(id,name,category_id,rating_avg,review_count,is_verified,area,city,address,website," +
+      "vendor_contacts(mobile,email,has_whatsapp,whatsapp,is_primary)," +
+      "vendor_documents(doc_type,file_path,doc_number,expiry_date),vendor_items(unit_price,is_active))";
+    let qs = "select=*," + vendorEmbed + "&is_active=eq.true&limit=200";
     if (q){
       const like = "*" + encodeURIComponent(q) + "*";
       qs += "&or=(name.ilike." + like + ",brand.ilike." + like + ",description.ilike." + like + ")";
     }
-    marketState.results = await rest("vendor_items", qs);
+    if (!categories.length){ try { await loadCategories(); } catch(e){} }
+    const [results, pool, allVendors, sources] = await Promise.all([
+      rest("vendor_items", qs),
+      rest("vendor_items","select=id,name,brand,description,item_type,unit,unit_price,currency,moq,lead_time," +
+        "source_name,source_location,vendor_id," + vendorEmbed + "&is_active=eq.true&limit=500").catch(() => null),
+      rest("vendors","select=*," +
+        "vendor_contacts(mobile,email,has_whatsapp,whatsapp,is_primary)," +
+        "vendor_documents(doc_type,file_path,doc_number,expiry_date),vendor_items(unit_price,is_active)" +
+        "&deleted_at=is.null&limit=500").catch(() => null),
+      marketState.sources ? Promise.resolve(marketState.sources)
+        : rest("sourcing_sources","select=*&is_active=eq.true&order=scope,name").catch(() => null)
+    ]);
+    marketState.results = results;
+    marketState.pool = pool;
+    marketState.allVendors = allVendors;
+    if (sources) marketState.sources = sources;
   } catch(e){
     marketState.results = null;
     if (box) box.innerHTML = errBox(e);
@@ -1897,7 +2029,7 @@ function marketResultsHtml(){
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
         <button class="btn" onclick="marketTab('sources')">Sourcing Sources</button>
         <button class="btn primary" onclick="go('add')">+ Add Vendor</button>
-      </div></div>`;
+      </div></div>` + alternativesHtml([]);
   }
   const priced = items.filter(r => Number(r.unit_price) > 0);
   const bdt = priced.filter(r => (r.currency || "BDT") === "BDT");
@@ -1938,12 +2070,14 @@ function marketResultsHtml(){
       <p class="small" style="margin:8px 0 0">This recommendation improves as more vendor prices, ratings and lead times are entered.</p>
     </div>
     <h3 class="sec"><span class="bar"></span>${items.length} option${items.length===1?"":"s"} found</h3>
-    <div class="vlist">${sorted.map(marketItemCard).join("")}</div>`;
+    <div class="vlist">${sorted.map(it => marketItemCard(it)).join("")}</div>
+    ${alternativesHtml(items)}`;
 }
-function marketItemCard(it){
+function marketItemCard(it, note){
   const v = it.vendors;
   const cc = callContact(v), wc = waContact(v);
   return `<div class="card">
+    ${note ? `<span class="altnote">${esc(note)}</span>` : ""}
     <div style="display:flex;gap:12px;align-items:flex-start">
       <div style="flex:1;min-width:0">
         <b style="font-size:15.5px">${esc(it.name)}</b>
@@ -1952,7 +2086,7 @@ function marketItemCard(it){
         <div class="sub" style="font-size:13px;color:var(--muted);margin-top:4px;line-height:1.55">
           <a href="#" onclick="event.preventDefault();openVendor('${v.id}')" style="color:var(--mint);font-weight:700;text-decoration:none">${esc(v.name)}</a>
           ${v.area || v.city ? " · " + esc([v.area, v.city].filter(Boolean).join(", ")) : ""}
-          ${Number(v.rating_avg) > 0 ? `<br>${stars(v.rating_avg)} <b>${Number(v.rating_avg).toFixed(1)}</b> <span class="small">(${v.review_count} reviews)</span>` : `<br><span class="small">No reviews yet</span>`}
+          ${Number(v.rating_avg) > 0 ? `<br>${stars(v.rating_avg)} <b>${Number(v.rating_avg).toFixed(1)}</b> <span class="small">(${v.review_count} reviews)</span>` : `<br><span class="small">No reviews yet</span>`}${scoreBadge(v)}
           ${it.description ? `<br>${esc(it.description)}` : ""}
           ${it.source_name ? `<br>Source: ${esc(it.source_name)}${it.source_location ? " · " + esc(it.source_location) : ""}` : ""}
         </div>
@@ -1972,6 +2106,89 @@ function marketItemCard(it){
       <a href="#" onclick="event.preventDefault();openVendor('${v.id}')" style="background:rgba(255,201,77,.1);border-color:rgba(255,201,77,.4);color:var(--gold)">${ICONS.store}Vendor Profile</a>
     </div>`}
   </div>`;
+}
+
+/* ================= Alternative Source Suggestion =================
+   Shown under Marketplace results (and when nothing matches): similar
+   products/services from other vendors, more vendors in the same category,
+   and sourcing sources that fit the search. Approved members only. */
+const ALT_STOP = new Set(["the","and","for","with","per","pcs","pc","box","set","pack","size",
+  "type","new","best","quality","brand","item","items","product","products","service","services",
+  "goods","material","materials","source","sources","vendor","vendors","supplier","suppliers"]);
+function altTokens(text){
+  return new Set(String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ")
+    .split(/\s+/).filter(w => w.length >= 3 && !ALT_STOP.has(w)));
+}
+function alternativesHtml(items){
+  const q = marketState.q.trim();
+  if (!q) return "";
+  const qTok = altTokens(q);
+  if (!qTok.size) return "";
+  const resultIds = new Set(items.map(i => i.id));
+  const resultVendorIds = new Set(items.map(i => i.vendors.id));
+  const matchTok = new Set();
+  items.forEach(i => altTokens(i.name + " " + (i.brand || "")).forEach(t => matchTok.add(t)));
+
+  /* (a) Similar products / services, best keyword match first. */
+  const similar = (marketState.pool || [])
+    .filter(i => i.vendors && !resultIds.has(i.id))
+    .map(i => {
+      const toks = altTokens(i.name + " " + (i.brand || "") + " " + (i.description || ""));
+      let s = 0; const shared = [];
+      toks.forEach(t => {
+        if (qTok.has(t)){ s += 3; shared.push(t); }
+        else if (matchTok.has(t)){ s += 1; shared.push(t); }
+      });
+      if (resultVendorIds.has(i.vendors.id)) s -= 0.5;
+      return {i, s, shared:[...new Set(shared)]};
+    })
+    .filter(x => x.s > 0)
+    .sort((a,b) => b.s - a.s ||
+      ((Number(b.i.unit_price) > 0) - (Number(a.i.unit_price) > 0)) ||
+      ((Number(b.i.vendors.rating_avg)||0) - (Number(a.i.vendors.rating_avg)||0)))
+    .slice(0, 6);
+
+  /* (b) More vendors in the same category, highest score first. */
+  const catIds = new Set(items.map(i => i.vendors.category_id).filter(Boolean));
+  const catVendors = (marketState.allVendors || [])
+    .filter(v => catIds.has(v.category_id) && !resultVendorIds.has(v.id))
+    .sort((a,b) => vendorScore(b).total - vendorScore(a).total)
+    .slice(0, 4);
+
+  /* (c) Sourcing sources matching the search / category. */
+  const srcTok = new Set([...qTok, ...matchTok]);
+  catIds.forEach(id => altTokens(catName(id)).forEach(t => srcTok.add(t)));
+  let srcList = (marketState.sources || [])
+    .map(s => {
+      const toks = altTokens(s.name + " " + (s.specialties || "") + " " +
+                             (s.notes || "") + " " + (s.location || ""));
+      let n = 0; toks.forEach(t => { if (srcTok.has(t)) n++; });
+      return {s, n};
+    })
+    .filter(x => x.n > 0)
+    .sort((a,b) => b.n - a.n)
+    .slice(0, 4).map(x => x.s);
+  if (!srcList.length && !items.length && marketState.sources){
+    /* Nothing matched at all — still point to one source of each kind. */
+    srcList = ["local","international","online"]
+      .map(scope => marketState.sources.find(s => s.scope === scope)).filter(Boolean);
+  }
+
+  if (!similar.length && !catVendors.length && !srcList.length) return "";
+  return `
+    <h3 class="sec"><span class="bar"></span>Alternative Sources</h3>
+    <p class="small" style="margin:0 2px 12px">Other ways to source “${esc(q)}” if the options above
+      do not fit on price, quality or lead time.</p>
+    ${similar.length ? `
+    <h3 class="sec" style="font-size:15px"><span class="bar"></span>Similar Products &amp; Services</h3>
+    <div class="vlist">${similar.map(x =>
+      marketItemCard(x.i, "Similar match: " + x.shared.slice(0,3).join(", "))).join("")}</div>` : ""}
+    ${catVendors.length ? `
+    <h3 class="sec" style="font-size:15px"><span class="bar"></span>More Vendors in This Category</h3>
+    <div class="vlist">${catVendors.map(vendorCard).join("")}</div>` : ""}
+    ${srcList.length ? `
+    <h3 class="sec" style="font-size:15px"><span class="bar"></span>Sourcing Sources to Try</h3>
+    <div class="vlist">${srcList.map(sourceCard).join("")}</div>` : ""}`;
 }
 /* ---- Sourcing Sources directory ---- */
 const SCOPE_LABELS = {local:"Local · Bangladesh", international:"International", online:"Online"};
