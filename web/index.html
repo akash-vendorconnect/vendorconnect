@@ -303,6 +303,28 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
 .permhead{display:flex;gap:12px;align-items:center;padding:4px 0 10px;border-bottom:1px solid var(--line)}
 .permhead .info{flex:1}
 .permhead .col{width:52px;flex:0 0 52px;text-align:center;font-size:11.5px;font-weight:700;color:var(--gold);letter-spacing:.02em}
+
+/* v2.0 Smart Sourcing: recent chips, compare tray/table, freshness */
+.recentchips{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:0 2px 14px}
+.recentchips .rlab{font-size:12px;color:var(--dim);font-weight:700}
+.rchip{background:var(--panel2);border:1px solid var(--line);color:var(--mint);border-radius:999px;
+  padding:6px 12px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;min-height:34px}
+.rchip.clear{color:var(--dim)}
+.fresh{font-size:11.5px;color:var(--dim)}
+.fresh.stale{color:var(--gold)}
+.cardactions a.cmp.on,.cardactions button.cmp.on{background:rgba(45,255,143,.18);border-color:rgba(45,255,143,.55);color:var(--neon)}
+.cardactions button{font-family:inherit;cursor:pointer}
+#cmpTray{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;
+  max-width:640px;margin:0 auto;display:none;align-items:center;gap:10px;padding:11px 14px;border-radius:16px;
+  background:rgba(10,38,27,.96);border:1px solid rgba(45,255,143,.4);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+#cmpTray.show{display:flex}
+#cmpTray .names{flex:1;min-width:0;font-size:12.5px;color:var(--mint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmpscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.cmptable{width:100%;border-collapse:collapse;min-width:520px;font-size:13px}
+.cmptable th,.cmptable td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cmptable th{color:var(--gold);font-size:14px}
+.cmptable td.k{color:var(--dim);font-weight:700;white-space:nowrap;width:118px}
+.gapcount{font-size:20px;font-weight:800;color:var(--gold)}
 </style>
 </head>
 <body>
@@ -315,7 +337,7 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
     <span class="chip" id="roleChip">Guest</span>
   </header>
   <main id="app"></main>
-  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 1.9</span></div>
+  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 2.0</span></div>
 </div>
 <nav class="bottom"><div class="inner" id="bottomNav"></div></nav>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -325,8 +347,8 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
 /* ================= Config ================= */
 const SUPABASE_URL = "https://cdarzlhegnhmogilhmhk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sqoA9AXO5dkA_FNgo_kMgg_aASmESe7";
-const APP_VERSION_CODE = 11;
-const APP_VERSION_NAME = "1.9";
+const APP_VERSION_CODE = 12;
+const APP_VERSION_NAME = "2.0";
 const LS_SESSION = "vc_session_v1";
 
 /* ================= State ================= */
@@ -405,6 +427,346 @@ async function loadPermissions(){
   } catch(e){ /* table not set up yet — defaults apply */ }
 }
 
+
+/* ================= Smart Sourcing (v2.0) =================
+   Lightweight, in-app only: synonym + typo-tolerant search over data
+   already loaded, recent searches, not-found search logging, shortlist
+   compare, area filter, price freshness, WhatsApp share. Approved
+   members only — guest views never use any of this. */
+const SYN_GROUPS = [
+  ["carton","box","কার্টন","বাক্স","ctn","corrugated"],
+  ["packet","pouch","প্যাকেট","sachet","wrapper","wrapping"],
+  ["bottle","বোতল","flask"],
+  ["jar","জার","container","কৌটা","canister"],
+  ["cap","closure","ঢাকনা","lid","seal","sealing"],
+  ["label","sticker","লেবেল","স্টিকার","tag","barcode"],
+  ["tape","টেপ","adhesive","scotch"],
+  ["polythene","poly","পলিথিন","পলি","plastic","প্লাস্টিক"],
+  ["sack","bag","বস্তা","ব্যাগ","gunny","jute","পাট"],
+  ["drum","ড্রাম","barrel","gallon","গ্যালন"],
+  ["paper","কাগজ","kraft","board","বোর্ড","duplex"],
+  ["printing","print","ছাপা","প্রিন্টিং","offset","flexo"],
+  ["transport","truck","ট্রাক","পরিবহন","delivery","ডেলিভারি","pickup","covered","van","lorry"],
+  ["stationery","স্টেশনারি","pen","কলম","notebook","খাতা","file","ফাইল","office"],
+  ["rice","চাল","paddy","ধান"],
+  ["oil","তেল","mustard","সরিষা","soybean","সয়াবিন"],
+  ["ghee","ঘি","butter","মাখন"],
+  ["honey","মধু"],
+  ["spice","মসলা","turmeric","হলুদ","chili","মরিচ","cumin","জিরা"],
+  ["sugar","চিনি","salt","লবণ","flour","ময়দা","atta","আটা"],
+  ["tea","চা","coffee","কফি"],
+  ["milk","দুধ","dairy"],
+  ["egg","ডিম","chicken","মুরগি","meat","মাংস","fish","মাছ"],
+  ["vegetable","সবজি","fruit","ফল","mango","আম","banana","কলা"],
+  ["seed","বীজ","fertilizer","সার","pesticide","কীটনাশক"],
+  ["machine","মেশিন","machinery","equipment","যন্ত্র"],
+  ["motor","মোটর","pump","পাম্প","generator","জেনারেটর"],
+  ["electric","বৈদ্যুতিক","cable","কেবল","wire","তার","light","লাইট","fan","ফ্যান"],
+  ["computer","কম্পিউটার","laptop","ল্যাপটপ","printer","প্রিন্টার","software","সফটওয়্যার"],
+  ["furniture","আসবাব","chair","চেয়ার","table","টেবিল","desk"],
+  ["construction","নির্মাণ","cement","সিমেন্ট","rod","রড","brick","ইট","sand","বালি","steel","স্টিল"],
+  ["paint","রং","রঙ","chemical","কেমিক্যাল"],
+  ["cleaning","পরিষ্কার","detergent","ডিটারজেন্ট","soap","সাবান","tissue","টিস্যু"],
+  ["uniform","ইউনিফর্ম","shirt","শার্ট","tshirt","garments","গার্মেন্টস","fabric","কাপড়","textile"],
+  ["event","ইভেন্ট","stall","স্টল","banner","ব্যানার","decoration","সাজসজ্জা","catering","ক্যাটারিং"],
+  ["import","আমদানি","export","রপ্তানি","china","চীন","india","ভারত"],
+  ["wholesale","পাইকারি","retail","খুচরা","dealer","ডিলার","distributor","পরিবেশক"],
+  ["packaging","প্যাকেজিং","packing","প্যাকিং"],
+  ["glass","কাচ","কাঁচ"],
+  ["tin","টিন","aluminium","aluminum","অ্যালুমিনিয়াম"],
+  ["wood","কাঠ","timber","plywood","প্লাইউড"],
+  ["leather","চামড়া","shoe","জুতা","জুতো"],
+  ["medicine","ওষুধ","pharma","ফার্মা","medical","মেডিকেল"],
+  ["security","নিরাপত্তা","guard","গার্ড","cctv","camera","ক্যামেরা"],
+  ["rent","ভাড়া","rental","lease","লিজ"],
+  ["repair","মেরামত","maintenance","servicing","সার্ভিসিং"]
+];
+const SYN_INDEX = {};
+SYN_GROUPS.forEach(g => g.forEach(w => {
+  (SYN_INDEX[w] = SYN_INDEX[w] || new Set());
+  g.forEach(x => { if (x !== w) SYN_INDEX[w].add(x); });
+}));
+const SMART_STOP = new Set(["the","and","for","with","per","pcs","pc","set","size","type","new","best",
+  "quality","item","items","product","products","service","services","goods","material","materials",
+  "vendor","vendors","supplier","suppliers","source","sources","near","me","in","of","a","an","to"]);
+const smartTokens = text => String(text || "").toLowerCase()
+  .replace(/[^\p{L}\p{M}\p{N}]+/gu," ").trim().split(/\s+/).filter(Boolean);
+const smartNorm = text => smartTokens(text).join(" ");
+function expandTokens(tokens){
+  const out = new Set();
+  tokens.forEach(t => { out.add(t); (SYN_INDEX[t] || []).forEach(s => out.add(s)); });
+  return out;
+}
+function editDist(a, b, cap){
+  if (Math.abs(a.length - b.length) > cap) return cap + 1;
+  let prev = Array.from({length:b.length + 1}, (_,i) => i);
+  for (let i = 1; i <= a.length; i++){
+    const cur = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++){
+      cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+      if (cur[j] < best) best = cur[j];
+    }
+    if (best > cap) return cap + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function tokenScore(qt, tt){
+  if (qt === tt) return 10;
+  if (SYN_INDEX[qt] && SYN_INDEX[qt].has(tt)) return 8;
+  if (qt.length >= 4 && tt.length >= 4 && (tt.startsWith(qt) || qt.startsWith(tt))) return 6;
+  if (qt.length >= 4 && tt.length >= 4 && (tt.includes(qt) || qt.includes(tt))) return 4;
+  if (qt.length >= 5 && tt.length >= 5){
+    const cap = qt.length >= 8 ? 2 : 1;
+    if (editDist(qt, tt, cap) <= cap) return 5;
+  }
+  return 0;
+}
+/* Score a record's text against a query. 0 = no match. Every query word
+   must match (exact / synonym / prefix / typo), except long queries may
+   miss one word when the rest match strongly. */
+function smartScore(query, text){
+  const qAll = smartTokens(query);
+  const qTok = qAll.filter(w => !SMART_STOP.has(w));
+  const qs = qTok.length ? qTok : qAll;
+  if (!qs.length) return 0;
+  const tTok = smartTokens(text);
+  if (!tTok.length) return 0;
+  let total = 0, matched = 0;
+  qs.forEach(qt => {
+    let best = 0;
+    for (const tt of tTok){ const s = tokenScore(qt, tt); if (s > best){ best = s; if (best === 10) break; } }
+    if (best > 0) matched++;
+    total += best;
+  });
+  const ok = matched === qs.length ||
+             (qs.length >= 3 && matched >= qs.length - 1 && total / qs.length >= 6);
+  if (!ok) return 0;
+  if (smartNorm(text).includes(smartNorm(query))) total += 15;
+  return total;
+}
+const vendorSearchText = v => [v.name, v.area, v.city, v.description, catName(v.category_id),
+  (v.vendor_items || []).map(i => (i.name || "") + " " + (i.brand || "")).join(" ")].join(" ");
+const itemSearchText = it => [it.name, it.brand, it.description, it.source_name, it.source_location,
+  it.vendors ? it.vendors.name + " " + (it.vendors.area || "") + " " + (it.vendors.city || "") +
+    " " + catName(it.vendors.category_id) : ""].join(" ");
+
+/* Recent searches (this device only) */
+const LS_RECENT = "vc_recent_searches";
+const getRecent = () => { try { return JSON.parse(localStorage.getItem(LS_RECENT) || "[]"); } catch(e){ return []; } };
+function pushRecent(q){
+  q = String(q || "").trim();
+  if (q.length < 2 || !isApproved()) return;
+  const list = [q, ...getRecent().filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 8);
+  try { localStorage.setItem(LS_RECENT, JSON.stringify(list)); } catch(e){}
+}
+function recentChipsHtml(kind){
+  const list = getRecent();
+  if (!list.length || !isApproved()) return "";
+  return `<div class="recentchips" id="recent-${kind}"><span class="rlab">Recent:</span>
+    ${list.map(q => `<button type="button" class="rchip" onclick="useRecent('${kind}',${J(q)})">${esc(q)}</button>`).join("")}
+    <button type="button" class="rchip clear" onclick="clearRecent('${kind}')">Clear</button></div>`;
+}
+function useRecent(kind, q){
+  if (kind === "market"){ marketState.q = q; renderMarketSearch(); marketSearch(); }
+  else { vendorFilter.q = q; const i = $("#vSearch"); if (i) i.value = q; renderVendorList(); }
+}
+function clearRecent(kind){
+  try { localStorage.removeItem(LS_RECENT); } catch(e){}
+  const el = $("#recent-" + kind); if (el) el.remove();
+}
+
+/* Not-found search logging -> search_gaps (Admin/Super Admin list).
+   Best-effort: silently does nothing until the v2.0 patch is run. */
+let _gapTimer = null, _gapLogged = new Set();
+function logSearchGap(q){
+  const term = smartNorm(q);
+  if (!isApproved() || term.length < 2 || _gapLogged.has(term)) return;
+  _gapLogged.add(term);
+  api("/rest/v1/rpc/log_search_gap", {method:"POST", body: JSON.stringify({p_term: term})})
+    .catch(() => { /* patch not run yet, or offline — never block search */ });
+}
+function scheduleGapLog(q, hasResults){
+  clearTimeout(_gapTimer);
+  if (hasResults || !String(q || "").trim()) return;
+  _gapTimer = setTimeout(() => logSearchGap(q), 1200);
+}
+
+/* Area / city filter options from loaded vendors */
+function areaOptions(vendors){
+  const seen = new Map();
+  (vendors || []).forEach(v => {
+    [v.area, v.city].forEach(x => {
+      const s = String(x || "").trim();
+      if (s && !seen.has(s.toLowerCase())) seen.set(s.toLowerCase(), s);
+    });
+  });
+  return [...seen.values()].sort((a,b) => a.localeCompare(b));
+}
+const inArea = (v, area) => !area ||
+  [v.area, v.city].some(x => String(x || "").trim().toLowerCase() === area.toLowerCase());
+
+/* Price freshness */
+function priceFresh(it){
+  const d = it && (it.updated_at || it.created_at);
+  if (!d || !it.unit_price) return "";
+  const days = Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
+  const when = days <= 0 ? "today" : days === 1 ? "yesterday" :
+    days < 30 ? days + " days ago" : days < 365 ? Math.floor(days/30) + " month" + (days >= 60 ? "s" : "") + " ago"
+    : Math.floor(days/365) + " year" + (days >= 730 ? "s" : "") + " ago";
+  return `<div class="fresh${days > 90 ? " stale" : ""}">Price updated ${when} (${fmtDate(d)})</div>`;
+}
+
+/* WhatsApp / native share of a vendor summary */
+function vendorShareText(v, items, contacts){
+  const cc = contacts ? (contacts.find(c => c.is_primary && c.mobile) || contacts.find(c => c.mobile))
+                      : callContact(v);
+  const wc = contacts ? contacts.find(c => c.has_whatsapp && (c.whatsapp || c.mobile)) : waContact(v);
+  const names = (items || v.vendor_items || []).filter(i => i.is_active !== false)
+    .map(i => i.name).filter(Boolean).slice(0, 5);
+  return ["Vendor: " + v.name,
+    "Category: " + (catName(v.category_id) || "General") +
+      (v.vendor_type ? " (" + (v.vendor_type === "import" ? "Import" : "Local") + ")" : ""),
+    [v.area, v.city].filter(Boolean).length ? "Area: " + [v.area, v.city].filter(Boolean).join(", ") : "",
+    Number(v.rating_avg) > 0 ? "Rating: " + Number(v.rating_avg).toFixed(1) + " (" + v.review_count + " reviews)" : "",
+    names.length ? "Products/Services: " + names.join(", ") : "",
+    cc && cc.mobile ? "Call: " + cc.mobile : "",
+    wc ? "WhatsApp: " + (wc.whatsapp || wc.mobile) : "",
+    "Shared from VendorConnect"].filter(Boolean).join("\n");
+}
+async function shareVendorText(text){
+  if (navigator.share){
+    try { await navigator.share({title:"VendorConnect vendor", text}); return; }
+    catch(e){ if (e && e.name === "AbortError") return; }
+  }
+  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+}
+function findKnownVendor(id){
+  const pools = [window._vendors, window._savedVendors, marketState.allVendors,
+                 (marketState.results || []).map(r => r.vendors),
+                 (marketState.pool || []).map(r => r.vendors)];
+  for (const pool of pools){
+    const v = (pool || []).find(x => x && x.id === id);
+    if (v) return v;
+  }
+  return null;
+}
+function shareVendorCard(id){
+  const v = findKnownVendor(id);
+  if (v) shareVendorText(vendorShareText(v));
+}
+function shareCurrentVendor(){
+  const s = window._shareVendor;
+  if (s) shareVendorText(vendorShareText(s.v, s.items, s.contacts));
+}
+
+/* Shortlist compare (2–3 vendors, lightweight tray) */
+let compareIds = [];
+const inCompare = id => compareIds.includes(id);
+function compareBtnHtml(id){
+  return `<button type="button" class="cmp${inCompare(id) ? " on" : ""}" data-cmp="${id}"
+    title="Add to shortlist compare" onclick="event.stopPropagation();toggleCompare('${id}')">${ICONS.scale}${inCompare(id) ? "Shortlisted" : "Compare"}</button>`;
+}
+function toggleCompare(id){
+  if (inCompare(id)) compareIds = compareIds.filter(x => x !== id);
+  else {
+    if (compareIds.length >= 3){ toast("Compare holds up to 3 vendors. Remove one first.", true); return; }
+    compareIds.push(id);
+  }
+  document.querySelectorAll("[data-cmp]").forEach(b => {
+    const on = inCompare(b.dataset.cmp);
+    b.classList.toggle("on", on);
+    b.innerHTML = ICONS.scale + (on ? "Shortlisted" : "Compare");
+  });
+  renderCompareTray();
+}
+function clearCompare(){
+  compareIds = [];
+  document.querySelectorAll("[data-cmp]").forEach(b => {
+    b.classList.remove("on"); b.innerHTML = ICONS.scale + "Compare";
+  });
+  renderCompareTray();
+}
+function renderCompareTray(){
+  let tray = $("#cmpTray");
+  if (!tray){ tray = document.createElement("div"); tray.id = "cmpTray"; document.body.appendChild(tray); }
+  if (!compareIds.length || !isApproved()){ tray.className = ""; tray.innerHTML = ""; return; }
+  const names = compareIds.map(id => { const v = findKnownVendor(id); return v ? v.name : "Vendor"; });
+  tray.className = "show";
+  tray.innerHTML = `<span class="names">${esc(names.join("  vs  "))}</span>
+    <button class="btn small" onclick="clearCompare()">Clear</button>
+    <button class="btn primary small" ${compareIds.length < 2 ? "disabled" : ""}
+      onclick="openCompare()">Compare (${compareIds.length})</button>`;
+}
+function openCompare(){
+  if (compareIds.length < 2){ toast("Pick at least 2 vendors to compare.", true); return; }
+  pushView(viewCompare);
+}
+async function viewCompare(){
+  if (!isApproved()) return go("login");
+  loading("Loading comparison…");
+  try {
+    if (!categories.length) await loadCategories();
+    const ids = compareIds.join(",");
+    const vendors = await rest("vendors","select=*," +
+      "vendor_contacts(mobile,email,has_whatsapp,whatsapp,is_primary,name)," +
+      "vendor_documents(doc_type,file_path,doc_number,expiry_date)," +
+      "vendor_items(name,brand,unit,unit_price,currency,moq,lead_time,is_active,updated_at,created_at)" +
+      "&deleted_at=is.null&id=in.(" + ids + ")");
+    const order = {}; compareIds.forEach((id,i) => order[id] = i);
+    vendors.sort((a,b) => order[a.id] - order[b.id]);
+    if (vendors.length < 2){
+      app.innerHTML = `${backBtn}<div class="card empty"><div class="big">${ICONS.scale}</div>
+        <h4>Nothing to compare</h4><p>Pick 2 or 3 vendors with the Compare button first.</p></div>`;
+      return;
+    }
+    const cell = fn => vendors.map(v => `<td>${fn(v)}</td>`).join("");
+    const pricedItems = v => (v.vendor_items || []).filter(i => i.is_active !== false && Number(i.unit_price) > 0);
+    app.innerHTML = `
+      ${backBtn}
+      <h3 class="sec" style="margin-top:6px"><span class="bar"></span>Shortlist Compare</h3>
+      <p class="small" style="margin:0 2px 12px">Side by side, before you ask for quotations.</p>
+      <div class="card cmpscroll" style="padding:6px 10px">
+      <table class="cmptable">
+        <tr><td class="k">Vendor</td>${cell(v => `<th style="padding:0;border:none">${esc(v.name)}</th>
+          ${v.is_verified ? '<span class="badge gold">✓ Verified</span>' : ""}`)}</tr>
+        <tr><td class="k">Score</td>${cell(v => { const s = vendorScore(v);
+          return `<b>${s.total} / 100</b><br><span class="small">${s.grade}</span>`; })}</tr>
+        <tr><td class="k">Rating</td>${cell(v => Number(v.rating_avg) > 0
+          ? `${stars(v.rating_avg)} <b>${Number(v.rating_avg).toFixed(1)}</b><br><span class="small">${v.review_count} review${v.review_count===1?"":"s"}</span>`
+          : `<span class="small">No reviews yet</span>`)}</tr>
+        <tr><td class="k">Category</td>${cell(v => esc(catName(v.category_id) || "General") +
+          (v.vendor_type ? `<br><span class="small">${v.vendor_type === "import" ? "Import" : "Local"}</span>` : ""))}</tr>
+        <tr><td class="k">Area</td>${cell(v => esc([v.area, v.city].filter(Boolean).join(", ") || "—"))}</tr>
+        <tr><td class="k">Documents</td>${cell(v => hasPerm("documents_view")
+          ? docCount(v.vendor_documents) + " / 5 collected" : "—")}</tr>
+        <tr><td class="k">Products &amp; Prices</td>${cell(v => {
+          const items = (v.vendor_items || []).filter(i => i.is_active !== false);
+          if (!items.length) return `<span class="small">No items listed</span>`;
+          const show = items.slice().sort((a,b) =>
+            (Number(b.unit_price) > 0) - (Number(a.unit_price) > 0)).slice(0, 5);
+          return show.map(i => `<div style="margin-bottom:7px"><b>${esc(i.name)}</b>` +
+            (i.unit_price && hasPerm("view_prices")
+              ? `<br>${fmtPrice(i)}${i.unit ? " / " + esc(i.unit) : ""}${priceFresh(i)}`
+              : `<br><span class="small">Price not entered</span>`) +
+            (i.moq ? `<div class="small">MOQ: ${esc(i.moq)}</div>` : "") +
+            (i.lead_time ? `<div class="small">Lead: ${esc(i.lead_time)}</div>` : "") + `</div>`).join("") +
+            (items.length > 5 ? `<span class="small">+ ${items.length - 5} more items</span>` : "");
+        })}</tr>
+        <tr><td class="k">Contact</td>${cell(v => {
+          const cc = callContact(v), wc = waContact(v);
+          return `<div class="cardactions" style="margin:0">
+            ${cc ? `<a href="tel:+${intlNumber(cc.mobile)}">${ICONS.phone}Call</a>` : ""}
+            ${wc ? `<a class="wa" href="https://wa.me/${intlNumber(wc.whatsapp || wc.mobile)}" target="_blank" rel="noopener">${ICONS.wa}WhatsApp</a>` : ""}
+            <a href="#" onclick="event.preventDefault();shareVendorCard('${v.id}')">${ICONS.share}Share</a>
+            <a href="#" onclick="event.preventDefault();openVendor('${v.id}')" style="background:rgba(255,201,77,.1);border-color:rgba(255,201,77,.4);color:var(--gold)">${ICONS.store}Profile</a>
+          </div>`;
+        })}</tr>
+      </table></div>
+      <button class="btn block" style="margin-top:14px" onclick="clearCompare();back()">Clear Shortlist</button>`;
+  } catch(e){ app.innerHTML = errBox(e); }
+}
+
 function toast(msg, err){
   const t = $("#toast"); t.textContent = msg;
   t.className = "toast show" + (err ? " err" : "");
@@ -419,6 +781,7 @@ function stars(r){
 }
 const fmtDate = d => d ? new Date(d).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}) : "";
 const initials = n => (String(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("") || "?").toUpperCase();
+const J = v => JSON.stringify(String(v ?? "")).replace(/"/g,"&quot;");
 const slugify = s => String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
 
 /* ================= API ================= */
@@ -475,7 +838,7 @@ function saveSession(s){
   if (s) localStorage.setItem(LS_SESSION, JSON.stringify(s));
   else localStorage.removeItem(LS_SESSION);
 }
-function clearSession(){ saveSession(null); profile = null; savedIds = new Set(); myPerms = null; }
+function clearSession(){ saveSession(null); profile = null; savedIds = new Set(); myPerms = null; compareIds = []; if (typeof renderCompareTray === "function") renderCompareTray(); }
 async function refreshSession(){
   if (!session || !session.refresh_token) return false;
   try {
@@ -584,7 +947,9 @@ const ICONS = {
   file:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h6L18 8.5V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M13 3.5v5h5"/><path d="m9.3 15.2 2 2 3.6-3.8"/></svg>',
   eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 12S6 5.5 12 5.5 21.2 12 21.2 12 18 18.5 12 18.5 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="3.2"/></svg>',
   external:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11.5 12.5"/><path d="M19 13.5V19a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V7A1.5 1.5 0 0 1 5.5 5.5H10"/></svg>',
-  tag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5v-8a1 1 0 0 1 1-1h8L21 12l-8.5 8.5z"/><circle cx="8" cy="8" r="1.6"/></svg>'
+  tag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5v-8a1 1 0 0 1 1-1h8L21 12l-8.5 8.5z"/><circle cx="8" cy="8" r="1.6"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.4 10.8 6.7-4M8.4 13.2l6.7 4"/></svg>',
+  scale:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M6 20h12"/><path d="M12 6H5m7 0h7"/><path d="m5 6-2.4 5a3.4 3.4 0 0 0 4.8 0zM19 6l-2.4 5a3.4 3.4 0 0 0 4.8 0z"/></svg>'
 
 };
 function renderNav(){
@@ -986,8 +1351,8 @@ function viewProfile(){
       ${(isAdmin() || hasPerm("approve_users") || hasPerm("category_manage") || hasPerm("backup_download")) ? `
       <button class="menurow" onclick="go('admin')"><span class="ic">${ICONS.shield}</span>
         <span>${isSuperAdmin() ? "Super Admin Panel" : "Admin Panel"}<span class="sub">${isSuperAdmin()
-          ? "Access requests, delete requests, users, categories, backup"
-          : "Access requests, users, categories, my delete requests"}</span></span><span class="chev">${ICONS.chev}</span></button>` : ""}
+          ? "Access requests, delete requests, search gaps, users, categories, backup"
+          : "Access requests, search gaps, users, categories, my delete requests"}</span></span><span class="chev">${ICONS.chev}</span></button>` : ""}
       <button class="menurow" onclick="editMyProfile()"><span class="ic">${ICONS.user}</span>
         <span>Edit My Profile<span class="sub">Name, mobile, company</span></span><span class="chev">${ICONS.chev}</span></button>
     </div>
@@ -1031,21 +1396,23 @@ function editMyProfile(){
   };
 }
 /* ================= Vendors ================= */
-let vendorFilter = {q:"", category:"", sort:"rating"};
+let vendorFilter = {q:"", category:"", sort:"rating", area:""};
 async function viewVendors(categoryId){
   if (!isApproved()) return go("login");
   if (categoryId !== undefined) vendorFilter.category = categoryId || "";
   loading("Loading vendors…");
   try {
     await loadCategories();
-    const vendors = await rest("vendors","select=*,vendor_contacts(mobile,email,has_whatsapp,whatsapp,is_primary),vendor_documents(doc_type,file_path,doc_number,expiry_date),vendor_items(unit_price,is_active)&deleted_at=is.null&order=rating_avg.desc,review_count.desc,name.asc&limit=500");
+    const vendors = await rest("vendors","select=*,vendor_contacts(mobile,email,has_whatsapp,whatsapp,is_primary),vendor_documents(doc_type,file_path,doc_number,expiry_date),vendor_items(name,brand,unit_price,is_active)&deleted_at=is.null&order=rating_avg.desc,review_count.desc,name.asc&limit=500");
     app.innerHTML = `
       <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Vendors
         <span class="badge grey" style="margin-left:4px">${vendors.length}</span></h3>
       <div class="searchbar"><div class="box">${ICONS.search}
-        <input type="text" id="vSearch" placeholder="Search vendor by name…" value="${esc(vendorFilter.q)}"
-          oninput="vendorFilter.q=this.value;renderVendorList()"></div></div>
-      <div class="row2" style="margin-bottom:14px">
+        <input type="text" id="vSearch" placeholder="Search vendor, product or service… e.g. কার্টন / carton" value="${esc(vendorFilter.q)}"
+          oninput="vendorFilter.q=this.value;renderVendorList()"
+          onkeydown="if(event.key==='Enter'){pushRecent(this.value);renderVendorList()}"></div></div>
+      ${recentChipsHtml("vendors")}
+      <div class="row2" style="margin-bottom:10px">
         <select id="vCat" onchange="vendorFilter.category=this.value;renderVendorList()">
           <option value="">All Categories</option>
           ${categories.map(c => `<option value="${c.id}" ${vendorFilter.category===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}
@@ -1055,6 +1422,13 @@ async function viewVendors(categoryId){
           <option value="score" ${vendorFilter.sort==="score"?"selected":""}>Highest Score</option>
           <option value="name" ${vendorFilter.sort==="name"?"selected":""}>Name A–Z</option>
           <option value="new" ${vendorFilter.sort==="new"?"selected":""}>Newest First</option>
+          <option value="area" ${vendorFilter.sort==="area"?"selected":""}>Area A–Z</option>
+        </select>
+      </div>
+      <div style="margin-bottom:14px">
+        <select onchange="vendorFilter.area=this.value;renderVendorList()" aria-label="Filter by area or city">
+          <option value="">All Areas / Cities</option>
+          ${areaOptions(vendors).map(a => `<option value="${esc(a)}" ${vendorFilter.area===a?"selected":""}>${esc(a)}</option>`).join("")}
         </select>
       </div>
       <div class="vlist" id="vList"></div>`;
@@ -1077,7 +1451,7 @@ const DUP_NAME_SUFFIXES = new Set(["ltd","limited","enterprise","enterprises","c
   "corporation","inc","llc","pvt","private","plc","llp"]);
 function dupNormName(v){
   let tokens = String(v ?? "").toLowerCase().replace(/&/g," and ")
-    .replace(/[^\p{L}\p{N}]+/gu," ").trim().split(/\s+/).filter(Boolean);
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu," ").trim().split(/\s+/).filter(Boolean);
   if (tokens[0] === "the") tokens.shift();
   while (tokens.length > 1 && DUP_NAME_SUFFIXES.has(tokens[tokens.length-1])) tokens.pop();
   return tokens.join(" ");
@@ -1190,11 +1564,18 @@ function vendorCard(v){
         : `<span class="small">No reviews yet</span>`}
         ${hasPerm("documents_view") ? `<span class="badge ${docCount(v.vendor_documents) ? "" : "grey"}" style="margin-left:7px" title="Government documents collected">${docCount(v.vendor_documents)}/5 Docs</span>` : ""}${scoreBadge(v)}</div>
       ${v.description ? `<div class="desc">${esc(v.description)}</div>` : ""}
+      ${(() => { const q = (vendorFilter.q || "").trim();
+        if (!q || !(v.vendor_items || []).length) return "";
+        const hits = v.vendor_items.filter(i => i.is_active !== false && i.name &&
+          smartScore(q, i.name + " " + (i.brand || "")) > 0).map(i => i.name).slice(0, 3);
+        return hits.length ? `<div class="sub" style="margin-top:5px;color:var(--mint)">Supplies: ${esc(hits.join(", "))}</div>` : "";
+      })()}
       ${(() => { const cc = callContact(v), wc = waContact(v);
-        if (!cc && !wc) return "";
         return `<div class="cardactions">
           ${cc ? `<a href="tel:+${intlNumber(cc.mobile)}" title="Call ${esc(cc.mobile)}" onclick="event.stopPropagation()">${ICONS.phone}Call</a>` : ""}
           ${wc ? `<a class="wa" href="https://wa.me/${intlNumber(wc.whatsapp || wc.mobile)}" target="_blank" rel="noopener" title="WhatsApp" onclick="event.stopPropagation()">${ICONS.wa}WhatsApp</a>` : ""}
+          ${compareBtnHtml(v.id)}
+          <a href="#" title="Share vendor on WhatsApp" onclick="event.preventDefault();event.stopPropagation();shareVendorCard('${v.id}')">${ICONS.share}Share</a>
         </div>`; })()}
     </div>
     <button class="iconbtn ${saved?'on':''}" title="${saved?'Remove from saved':'Save vendor'}"
@@ -1203,14 +1584,25 @@ function vendorCard(v){
 }
 function renderVendorList(){
   const el = $("#vList"); if (!el) return;
+  const q = vendorFilter.q.trim();
   let list = (window._vendors || []).filter(v =>
     (!vendorFilter.category || v.category_id === vendorFilter.category) &&
-    (!vendorFilter.q || v.name.toLowerCase().includes(vendorFilter.q.trim().toLowerCase())));
+    inArea(v, vendorFilter.area));
+  if (q){
+    list = list.map(v => ({v, s: smartScore(q, vendorSearchText(v))}))
+      .filter(x => x.s > 0)
+      .sort((a,b) => b.s - a.s || vendorScore(b.v).total - vendorScore(a.v).total)
+      .map(x => x.v);
+    scheduleGapLog(q, list.length > 0 || !!vendorFilter.category || !!vendorFilter.area);
+  }
   if (vendorFilter.sort === "score") list.sort((a,b) =>
     vendorScore(b).total - vendorScore(a).total || (b.rating_avg - a.rating_avg));
   else if (vendorFilter.sort === "name") list.sort((a,b) => a.name.localeCompare(b.name));
   else if (vendorFilter.sort === "new") list.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
-  else list.sort((a,b) => (b.rating_avg - a.rating_avg) || (b.review_count - a.review_count));
+  else if (vendorFilter.sort === "area") list.sort((a,b) =>
+    String(a.area || a.city || "zzz").localeCompare(String(b.area || b.city || "zzz")) ||
+    a.name.localeCompare(b.name));
+  else if (!q) list.sort((a,b) => (b.rating_avg - a.rating_avg) || (b.review_count - a.review_count));
   el.innerHTML = list.length ? list.map(vendorCard).join("") : `
     <div class="card empty"><div class="big">${ICONS.building}</div>
       <h4>${(window._vendors||[]).length ? "No matching vendors" : "No vendors yet"}</h4>
@@ -1240,10 +1632,11 @@ async function viewSaved(){
     let vendors = [];
     if (rows.length){
       const ids = rows.map(r => r.vendor_id).join(",");
-      vendors = await rest("vendors","select=*,vendor_contacts(mobile,email,has_whatsapp,whatsapp,is_primary),vendor_documents(doc_type,file_path,doc_number,expiry_date),vendor_items(unit_price,is_active)&deleted_at=is.null&id=in.(" + ids + ")");
+      vendors = await rest("vendors","select=*,vendor_contacts(mobile,email,has_whatsapp,whatsapp,is_primary),vendor_documents(doc_type,file_path,doc_number,expiry_date),vendor_items(name,brand,unit_price,is_active)&deleted_at=is.null&id=in.(" + ids + ")");
       const order = {}; rows.forEach((r,i) => order[r.vendor_id] = i);
       vendors.sort((a,b) => order[a.id] - order[b.id]);
     }
+    window._savedVendors = vendors;
     app.innerHTML = `
       <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Saved Vendors</h3>
       <div class="vlist">${vendors.length ? vendors.map(vendorCard).join("") : `
@@ -1270,6 +1663,7 @@ async function viewVendor(id){
     if (!v){ app.innerHTML = `<div class="card empty" style="margin-top:22px"><div class="big">${ICONS.building}</div>
       <h4>Vendor not found</h4><p>This vendor may have been removed.</p>
       <button class="btn primary" onclick="go('vendors')">All Vendors</button></div>`; return; }
+    window._shareVendor = {v, items, contacts};
     const canEdit = hasPerm("vendor_edit_any") || (hasPerm("vendor_edit_own") && v.created_by === profile.id);
     const myReview = reviews.find(r => r.user_id === profile.id);
     const reviewerIds = [...new Set(reviews.map(r => r.user_id))];
@@ -1287,7 +1681,7 @@ async function viewVendor(id){
       try {
         const rows = await rest("vendors","select=*," +
           "vendor_contacts(mobile,email,has_whatsapp,whatsapp,is_primary)," +
-          "vendor_documents(doc_type,file_path,doc_number,expiry_date),vendor_items(unit_price,is_active)" +
+          "vendor_documents(doc_type,file_path,doc_number,expiry_date),vendor_items(name,brand,unit_price,is_active)" +
           "&deleted_at=is.null&category_id=eq." + v.category_id + "&id=neq." + v.id + "&limit=60");
         similar = (rows || []).sort((a,b) => vendorScore(b).total - vendorScore(a).total).slice(0, 4);
       } catch(e){ similar = []; }
@@ -1331,12 +1725,12 @@ async function viewVendor(id){
           <div class="itemrow"><span class="dot"></span><div>
             <b>${esc(it.name)}</b>${it.brand ? ` <span class="badge grey">${esc(it.brand)}</span>` : ""}
             ${it.unit ? ` <span class="small">· per ${esc(it.unit)}</span>` : ""}
-            ${it.unit_price && hasPerm("view_prices") ? `<div class="sub"><span class="price" style="font-size:15px">${fmtPrice(it)}</span>${it.moq ? " · MOQ: " + esc(it.moq) : ""}${it.lead_time ? " · Lead time: " + esc(it.lead_time) : ""}</div>`
+            ${it.unit_price && hasPerm("view_prices") ? `<div class="sub"><span class="price" style="font-size:15px">${fmtPrice(it)}</span>${it.moq ? " · MOQ: " + esc(it.moq) : ""}${it.lead_time ? " · Lead time: " + esc(it.lead_time) : ""}${priceFresh(it)}</div>`
               : (it.moq || it.lead_time) ? `<div class="sub">${it.moq ? "MOQ: " + esc(it.moq) : ""}${it.moq && it.lead_time ? " · " : ""}${it.lead_time ? "Lead time: " + esc(it.lead_time) : ""}</div>` : ""}
             ${it.description ? `<div class="sub">${esc(it.description)}</div>` : ""}
             ${it.source_name ? `<div class="sub">Source: ${esc(it.source_name)}${it.source_location ? " · " + esc(it.source_location) : ""}</div>` : ""}
           </div>${canDeleteBtn() ? `<button class="remove" title="${isSuperAdmin() ? "Delete item" : "Request delete"}"
-            onclick="deleteEntity('item','${it.id}',${J('it.name + " (" + v.name + ")"')},'${v.id}')">${ICONS.trash}</button>` : ""}</div>`).join("")}</div>`).join("")}
+            onclick="deleteEntity('item','${it.id}',${J(it.name + " (" + v.name + ")")},'${v.id}')">${ICONS.trash}</button>` : ""}</div>`).join("")}</div>`).join("")}
 
       ${hasPerm("documents_view") ? `
       <h3 class="sec"><span class="bar"></span>Government Documents
@@ -1358,7 +1752,7 @@ async function viewVendor(id){
             <span style="margin-left:auto">${stars(r.rating)}</span></div>
             ${(r.quality_rating || r.delivery_rating) ? `<div class="small">${r.quality_rating ? "Quality ★" + r.quality_rating : ""}${r.quality_rating && r.delivery_rating ? " · " : ""}${r.delivery_rating ? "Delivery ★" + r.delivery_rating : ""}</div>` : ""}
             ${r.review_text ? `<p>${esc(r.review_text)}</p>` : ""}
-            ${canDeleteBtn() ? `<button class="remove" onclick="deleteEntity('review','${r.id}',${J('"Review by " + (reviewerNames[r.user_id] || "member") + " (" + v.name + ")"')},'${v.id}')">${ICONS.trash} ${isSuperAdmin() ? "Delete review" : "Request delete"}</button>` : ""}
+            ${canDeleteBtn() ? `<button class="remove" onclick="deleteEntity('review','${r.id}',${J("Review by " + (reviewerNames[r.user_id] || "member") + " (" + v.name + ")")},'${v.id}')">${ICONS.trash} ${isSuperAdmin() ? "Delete review" : "Request delete"}</button>` : ""}
           </div>`).join("") :
           `<div class="empty" style="padding:22px"><div class="big">${ICONS.star}</div><h4>No reviews yet</h4>
            <p>Share your experience to help other members.</p></div>`}
@@ -1371,6 +1765,10 @@ async function viewVendor(id){
       <p class="small" style="margin:0 2px 10px">Other vendors in ${esc(catName(v.category_id) || "this category")}, highest score first — useful as alternative sources.</p>
       <div class="vlist">${similar.map(vendorCard).join("")}</div>` : ""}
 
+      <div class="cardactions" style="margin-top:16px">
+        ${compareBtnHtml(v.id)}
+        <a href="#" onclick="event.preventDefault();shareCurrentVendor()">${ICONS.share}Share on WhatsApp</a>
+      </div>
       ${canEdit || canDeleteBtn() ? `
       <div style="display:flex;gap:10px;margin-top:16px">
         ${canEdit ? `<button class="btn" style="flex:1" onclick="go('editVendor','${v.id}')">${ICONS.edit} Edit Vendor</button>` : ""}
@@ -1394,7 +1792,7 @@ function contactRow(c, vendorName, vendorId){
       ${waNum ? `<a class="wa" href="https://wa.me/${intlNumber(waNum)}" target="_blank" rel="noopener" title="WhatsApp">${ICONS.wa}WhatsApp</a>` : ""}
       ${c.email ? `<a class="mail" href="mailto:${esc(c.email)}" title="Email">${ICONS.mail}</a>` : ""}
       ${canDeleteBtn() ? `<a href="#" class="mail" style="color:#ffb3b3" title="${isSuperAdmin() ? "Delete contact" : "Request delete"}"
-        onclick="event.preventDefault();deleteEntity('contact','${c.id}',${J('(c.name||"Contact") + " (" + (vendorName||"vendor") + ")"')},'${vendorId || ""}')">${ICONS.trash}</a>` : ""}
+        onclick="event.preventDefault();deleteEntity('contact','${c.id}',${J((c.name||"Contact") + " (" + (vendorName||"vendor") + ")")},'${vendorId || ""}')">${ICONS.trash}</a>` : ""}
     </div></div>`;
 }
 async function loadCardImage(path){
@@ -2038,7 +2436,7 @@ function documentsSection(documents, vendorId, vendorName){
         ${lines.length ? `<div class="sub">${lines.join("<br>")}</div>` : ""}</div>
       ${d && d.file_path ? `<button class="btn small" onclick="viewDocument('${esc(d.file_path)}')">${ICONS.eye} View</button>` : ""}
       ${d && d.id && canDeleteBtn() ? `<button class="remove" title="${isSuperAdmin() ? "Delete document" : "Request delete"}"
-        onclick="deleteEntity('document','${d.id}',${J('dt.label + " (" + (vendorName||"vendor") + ")"')},'${vendorId || ""}')">${ICONS.trash}</button>` : ""}
+        onclick="deleteEntity('document','${d.id}',${J(dt.label + " (" + (vendorName||"vendor") + ")")},'${vendorId || ""}')">${ICONS.trash}</button>` : ""}
     </div>`;
   }).join("");
 }
@@ -2104,7 +2502,7 @@ function removeDocRow(key){
 }
 
 /* ================= Marketplace ================= */
-let marketState = {q:"", tab:"search", scope:"all", results:null, sources:null, pool:null, allVendors:null};
+let marketState = {q:"", tab:"search", scope:"all", area:"", results:null, sources:null, pool:null, allVendors:null};
 const fmtPrice = it => it && it.unit_price && hasPerm("view_prices")
   ? `<span class="cur">${esc(it.currency || "BDT")}</span> ${Number(it.unit_price).toLocaleString("en-US",{maximumFractionDigits:2})}`
   : "";
@@ -2160,9 +2558,17 @@ function renderMarketSearch(){
   const enc = encodeURIComponent(q);
   el.innerHTML = `
     <div class="searchbar"><div class="box">${ICONS.search}
-      <input type="text" id="mSearch" placeholder="Search product, brand or material… e.g. kraft paper"
+      <input type="text" id="mSearch" placeholder="Search product, brand or material… e.g. কার্টন / kraft paper"
         value="${esc(ms.q)}" onkeydown="if(event.key==='Enter')marketSearch()"></div>
       <button class="btn primary" style="border-radius:999px" onclick="marketSearch()">Search</button></div>
+    ${recentChipsHtml("market")}
+    ${(() => { const areas = areaOptions(ms.allVendors ||
+        (ms.results || []).map(r => r.vendors).filter(Boolean));
+      return areas.length ? `<div style="margin-bottom:6px">
+        <select onchange="marketState.area=this.value;renderMarketSearch()" aria-label="Filter by area or city">
+          <option value="">All Areas / Cities</option>
+          ${areas.map(a => `<option value="${esc(a)}" ${ms.area===a?"selected":""}>${esc(a)}</option>`).join("")}
+        </select></div>` : ""; })()}
     ${q ? `<p class="small" style="margin:2px 2px 0">Also search the web for “${esc(q)}”:</p>
     <div class="weblinks">
       <a href="https://www.google.com/search?q=${enc}" target="_blank" rel="noopener">${ICONS.external} Google</a>
@@ -2175,34 +2581,53 @@ function renderMarketSearch(){
 async function marketSearch(){
   const input = $("#mSearch");
   marketState.q = input ? input.value : marketState.q;
-  const q = marketState.q.trim().replace(/[,()*]/g," ").trim();
+  const q = marketState.q.trim();
+  pushRecent(q);
   const box = $("#marketResults");
   if (box) box.innerHTML = `<div class="loading"><div class="spinner"></div>Comparing vendors…</div>`;
   try {
     const vendorEmbed = "vendors(id,name,category_id,rating_avg,review_count,is_verified,area,city,address,website," +
       "vendor_contacts(mobile,email,has_whatsapp,whatsapp,is_primary)," +
-      "vendor_documents(doc_type,file_path,doc_number,expiry_date),vendor_items(unit_price,is_active))";
+      "vendor_documents(doc_type,file_path,doc_number,expiry_date),vendor_items(name,brand,unit_price,is_active))";
     let qs = "select=*," + vendorEmbed + "&is_active=eq.true&limit=200";
     if (q){
-      const like = "*" + encodeURIComponent(q) + "*";
-      qs += "&or=(name.ilike." + like + ",brand.ilike." + like + ",description.ilike." + like + ")";
+      /* Server pre-filter with the query + its synonyms (Bangla/English),
+         then smart client matching ranks and typo-corrects the results. */
+      const terms = [...expandTokens(smartTokens(q).filter(w => !SMART_STOP.has(w)))]
+        .filter(w => w.length >= 3).slice(0, 10);
+      const ors = (terms.length ? terms : [q]).flatMap(w => {
+        const like = "*" + encodeURIComponent(w.replace(/[,()*]/g," ")) + "*";
+        return ["name.ilike." + like, "brand.ilike." + like];
+      });
+      qs += "&or=(" + ors.join(",") + ")";
     }
     if (!categories.length){ try { await loadCategories(); } catch(e){} }
     const [results, pool, allVendors, sources] = await Promise.all([
       rest("vendor_items", qs),
-      rest("vendor_items","select=id,name,brand,description,item_type,unit,unit_price,currency,moq,lead_time," +
+      rest("vendor_items","select=id,name,brand,description,item_type,unit,unit_price,currency,moq,lead_time,updated_at,created_at," +
         "source_name,source_location,vendor_id," + vendorEmbed + "&is_active=eq.true&limit=500").catch(() => null),
       rest("vendors","select=*," +
         "vendor_contacts(mobile,email,has_whatsapp,whatsapp,is_primary)," +
-        "vendor_documents(doc_type,file_path,doc_number,expiry_date),vendor_items(unit_price,is_active)" +
+        "vendor_documents(doc_type,file_path,doc_number,expiry_date),vendor_items(name,brand,unit_price,is_active)" +
         "&deleted_at=is.null&limit=500").catch(() => null),
       marketState.sources ? Promise.resolve(marketState.sources)
         : rest("sourcing_sources","select=*&is_active=eq.true&order=scope,name").catch(() => null)
     ]);
-    marketState.results = results;
     marketState.pool = pool;
     marketState.allVendors = allVendors;
     if (sources) marketState.sources = sources;
+    if (q){
+      const byId = new Map();
+      [...(results || []), ...(pool || [])].forEach(r => { if (r && r.vendors) byId.set(r.id, r); });
+      marketState.results = [...byId.values()]
+        .map(r => ({r, s: smartScore(q, itemSearchText(r))}))
+        .filter(x => x.s > 0)
+        .sort((a,b) => b.s - a.s)
+        .map(x => x.r);
+      if (!marketState.results.length) logSearchGap(q);
+    } else {
+      marketState.results = results;
+    }
   } catch(e){
     marketState.results = null;
     if (box) box.innerHTML = errBox(e);
@@ -2218,7 +2643,15 @@ function marketResultsHtml(){
       <p>Type a product name above. We compare every vendor who supplies it — price, rating, MOQ, lead time and source — and recommend the best option.</p>
       <button class="btn primary" onclick="marketSearch()">Browse All Vendor Items</button></div>`;
   }
-  const items = rows.filter(r => r.vendors);
+  const allItems = rows.filter(r => r.vendors);
+  const items = allItems.filter(r => inArea(r.vendors, ms.area));
+  if (!items.length && allItems.length && ms.area){
+    return `<div class="card empty"><div class="big">${ICONS.pin}</div>
+      <h4>No supplier in ${esc(ms.area)} for “${esc(ms.q.trim())}”</h4>
+      <p>${allItems.length} option${allItems.length===1?"":"s"} found in other areas. Clear the area filter to see them.</p>
+      <button class="btn primary" onclick="marketState.area='';renderMarketSearch()">Show All Areas</button></div>`
+      + alternativesHtml(allItems);
+  }
   if (!items.length){
     return `<div class="card empty"><div class="big">${ICONS.search}</div>
       <h4>No vendor found for “${esc(ms.q.trim())}”</h4>
@@ -2291,17 +2724,18 @@ function marketItemCard(it, note){
       <div style="text-align:right;flex:0 0 auto">
         ${it.unit_price && hasPerm("view_prices") ? `<div class="price">${fmtPrice(it)}</div><div class="small">${it.unit ? "per " + esc(it.unit) : "unit price"}</div>`
                         : `<span class="badge grey">Price not entered</span>`}
+        ${it.unit_price && hasPerm("view_prices") ? priceFresh(it) : ""}
         ${it.moq ? `<div class="small" style="margin-top:5px">MOQ: ${esc(it.moq)}</div>` : ""}
         ${it.lead_time ? `<div class="small">Lead: ${esc(it.lead_time)}</div>` : ""}
       </div>
     </div>
-    ${(cc || wc) ? `<div class="cardactions">
+    <div class="cardactions">
       ${cc ? `<a href="tel:+${intlNumber(cc.mobile)}" title="Call ${esc(cc.mobile)}">${ICONS.phone}Call</a>` : ""}
       ${wc ? `<a class="wa" href="https://wa.me/${intlNumber(wc.whatsapp || wc.mobile)}" target="_blank" rel="noopener">${ICONS.wa}WhatsApp</a>` : ""}
+      ${compareBtnHtml(v.id)}
+      <a href="#" title="Share vendor on WhatsApp" onclick="event.preventDefault();shareVendorCard('${v.id}')">${ICONS.share}Share</a>
       <a href="#" onclick="event.preventDefault();openVendor('${v.id}')" style="background:rgba(255,201,77,.1);border-color:rgba(255,201,77,.4);color:var(--gold)">${ICONS.store}Vendor Profile</a>
-    </div>` : `<div class="cardactions">
-      <a href="#" onclick="event.preventDefault();openVendor('${v.id}')" style="background:rgba(255,201,77,.1);border-color:rgba(255,201,77,.4);color:var(--gold)">${ICONS.store}Vendor Profile</a>
-    </div>`}
+    </div>
   </div>`;
 }
 
@@ -2313,13 +2747,13 @@ const ALT_STOP = new Set(["the","and","for","with","per","pcs","pc","box","set",
   "type","new","best","quality","brand","item","items","product","products","service","services",
   "goods","material","materials","source","sources","vendor","vendors","supplier","suppliers"]);
 function altTokens(text){
-  return new Set(String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ")
+  return new Set(String(text || "").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu," ")
     .split(/\s+/).filter(w => w.length >= 3 && !ALT_STOP.has(w)));
 }
 function alternativesHtml(items){
   const q = marketState.q.trim();
   if (!q) return "";
-  const qTok = altTokens(q);
+  const qTok = expandTokens(altTokens(q));
   if (!qTok.size) return "";
   const resultIds = new Set(items.map(i => i.id));
   const resultVendorIds = new Set(items.map(i => i.vendors.id));
@@ -2501,20 +2935,24 @@ async function viewAdmin(tab){
   if (isSuperAdmin()) tabs.push(["deletes","Delete Requests"]);
   if (isSuperAdmin() || hasPerm("approve_users")) tabs.push(["users","Users"]);
   if (isSuperAdmin() || hasPerm("category_manage")) tabs.push(["categories","Categories"]);
+  if (isAdmin()) tabs.push(["gaps","Search Gaps"]);
   if (!isSuperAdmin() && canRequestDelete()) tabs.push(["mydeletes","My Delete Requests"]);
   if (isSuperAdmin() || hasPerm("backup_download")) tabs.push(["backup","Backup"]);
   if (!tabs.some(([k]) => k === adminTab)) adminTab = tabs.length ? tabs[0][0] : "requests";
   loading("Loading admin panel…");
   try {
-    const [requests, profiles, deleteReqs] = await Promise.all([
+    const [requests, profiles, deleteReqs, searchGaps] = await Promise.all([
       rest("access_requests","select=*&order=created_at.desc&limit=200"),
       rest("profiles","select=*&order=created_at.asc&limit=500"),
-      rest("delete_requests","select=*&order=created_at.desc&limit=200").catch(() => null)
+      rest("delete_requests","select=*&order=created_at.desc&limit=200").catch(() => null),
+      isAdmin() ? rest("search_gaps","select=*&order=status.asc,search_count.desc,last_searched_at.desc&limit=200").catch(() => null)
+                : Promise.resolve(null)
     ]);
     await loadCategories();
     const pendingReq = requests.filter(r => r.status === "pending").length;
     const pendingUsers = profiles.filter(p => p.role === "pending").length;
     const pendingDeletes = (deleteReqs || []).filter(r => r.status === "pending").length;
+    const openGaps = (searchGaps || []).filter(g => g.status === "open").length;
     app.innerHTML = `
       <h3 class="sec" style="margin-top:18px"><span class="bar"></span>${isSuperAdmin() ? "Super Admin Panel" : "Admin Panel"}</h3>
       <div class="stats">
@@ -2526,12 +2964,14 @@ async function viewAdmin(tab){
       </div>
       <div class="tabs">
         ${tabs.map(([k,l]) => `<button class="${adminTab===k?'on':''}" onclick="viewAdmin('${k}')">${l}${
-          k === "deletes" && pendingDeletes ? " (" + pendingDeletes + ")" : ""}</button>`).join("")}
+          k === "deletes" && pendingDeletes ? " (" + pendingDeletes + ")" :
+          k === "gaps" && openGaps ? " (" + openGaps + ")" : ""}</button>`).join("")}
       </div>
       <div id="adminBody"></div>`;
     ({requests:() => adminRequests(requests, profiles),
       deletes:() => adminDeleteRequests(deleteReqs, profiles),
       mydeletes:() => adminMyDeleteRequests(deleteReqs),
+      gaps:() => adminSearchGaps(searchGaps, profiles),
       users:() => adminUsers(profiles),
       categories:adminCategories,
       backup:adminBackup}[adminTab])();
@@ -2616,6 +3056,57 @@ async function rejectDeleteRequest(id){
     audit("delete_rejected","delete_requests",id,{});
     toast("Request rejected — record kept.");
     viewAdmin("deletes");
+  } catch(e){ toast(e.message, true); }
+}
+
+function adminSearchGaps(gaps, profiles){
+  const el = $("#adminBody");
+  if (gaps === null){
+    el.innerHTML = `<div class="card empty"><div class="big">${ICONS.alert}</div>
+      <h4>Search gaps not set up yet</h4>
+      <p>Run the v2.0 database update (patch-v2.0-smart-sourcing.sql) in Supabase, then reload.</p></div>`;
+    return;
+  }
+  const open = gaps.filter(g => g.status === "open");
+  const done = gaps.filter(g => g.status !== "open");
+  const card = g => {
+    const who = profiles ? profiles.find(p => p.id === g.last_searched_by) : null;
+    return `<div class="card">
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        <div style="flex:1;min-width:0"><b style="font-size:15.5px">“${esc(g.term)}”</b>
+          <div class="small">Searched ${g.search_count} time${g.search_count===1?"":"s"} · last ${fmtDate(g.last_searched_at)}${
+            who ? " · by " + esc(who.full_name || who.email) : ""}</div>
+          ${g.status !== "open" && g.resolved_at ? `<div class="small">Resolved ${fmtDate(g.resolved_at)}</div>` : ""}
+        </div>
+        <div style="text-align:right"><div class="gapcount">${g.search_count}</div>
+          <span class="badge ${g.status === "open" ? "gold" : ""}">${g.status === "open" ? "No supplier yet" : "Resolved"}</span></div>
+      </div>
+      <div style="display:flex;gap:9px;margin-top:12px;flex-wrap:wrap">
+        ${g.status === "open"
+          ? `<button class="btn primary small" onclick="resolveSearchGap('${g.id}','resolved')">${ICONS.check} Mark Resolved</button>
+             ${hasPerm("vendor_add") ? `<button class="btn small" onclick="go('add')">${ICONS.plus} Add Vendor for This</button>` : ""}`
+          : `<button class="btn small" onclick="resolveSearchGap('${g.id}','open')">Reopen</button>`}
+      </div></div>`;
+  };
+  el.innerHTML = `
+    <p class="small" style="margin:0 2px 12px">Products and services members searched for but no supplier was found.
+      Enter vendors for the most-searched ones first, then mark them resolved.</p>
+    ${open.length ? `<div class="vlist">${open.map(card).join("")}</div>`
+      : `<div class="card empty"><div class="big">${ICONS.checkCircle}</div><h4>No open search gaps</h4>
+         <p>When a member searches for something with no supplier, it will appear here.</p></div>`}
+    ${done.length ? `<h3 class="sec" style="font-size:15px"><span class="bar"></span>Resolved</h3>
+      <div class="vlist">${done.slice(0,30).map(card).join("")}</div>` : ""}`;
+}
+async function resolveSearchGap(id, status){
+  try {
+    await restWrite("PATCH","search_gaps",
+      status === "resolved"
+        ? {status, resolved_by:profile.id, resolved_at:new Date().toISOString()}
+        : {status, resolved_by:null, resolved_at:null},
+      "id=eq." + id);
+    audit(status === "resolved" ? "gap_resolved" : "gap_reopened","search_gaps",id,{});
+    toast(status === "resolved" ? "Marked resolved." : "Reopened.");
+    viewAdmin("gaps");
   } catch(e){ toast(e.message, true); }
 }
 function adminRequests(requests, profiles){
