@@ -3,6 +3,14 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Firebase config: parent drops google-services.json into android/app/
+// (from the Firebase console) before pushing. Applying the plugin only
+// when the file exists keeps local/CI builds green until then; push
+// notifications activate automatically once the file is present.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.akashrahman.vendorconnect"
     compileSdk = 35
@@ -11,8 +19,8 @@ android {
         applicationId = "com.akashrahman.vendorconnect"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.2"
     }
 
     buildTypes {
@@ -42,4 +50,7 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+    // Push notifications (FCM). BOM pins matching Firebase versions.
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-messaging")
 }

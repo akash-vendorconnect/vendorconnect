@@ -159,6 +159,12 @@ nav.bottom button{flex:1 1 0;min-width:0;background:none;border:none;color:var(-
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 4px;min-height:56px;border-radius:14px;cursor:pointer}
 nav.bottom button span{white-space:nowrap}
 nav.bottom button svg{width:22px;height:22px}
+nav.bottom button{position:relative}
+.navbadge{position:absolute;top:3px;right:calc(50% - 21px);min-width:17px;height:17px;padding:0 4px;
+  border-radius:999px;background:#ff5d5d;color:#fff;font-size:10.5px;font-weight:800;
+  display:grid;place-items:center;line-height:1;box-shadow:0 2px 8px rgba(255,93,93,.45)}
+.menubadge{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:999px;
+  background:#ff5d5d;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
 nav.bottom button.on{color:var(--neon);background:rgba(45,255,143,.1)}
 nav.bottom button.add{color:#04240f}
 nav.bottom button.add .plus{width:44px;height:44px;margin-top:-20px;border-radius:50%;display:grid;place-items:center;
@@ -337,7 +343,7 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
     <span class="chip" id="roleChip">Guest</span>
   </header>
   <main id="app"></main>
-  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 2.1</span></div>
+  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 2.2</span></div>
 </div>
 <nav class="bottom"><div class="inner" id="bottomNav"></div></nav>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -347,8 +353,8 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
 /* ================= Config ================= */
 const SUPABASE_URL = "https://cdarzlhegnhmogilhmhk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sqoA9AXO5dkA_FNgo_kMgg_aASmESe7";
-const APP_VERSION_CODE = 13;
-const APP_VERSION_NAME = "2.1";
+const APP_VERSION_CODE = 14;
+const APP_VERSION_NAME = "2.2";
 const LS_SESSION = "vc_session_v1";
 
 /* ================= State ================= */
@@ -425,6 +431,77 @@ async function loadPermissions(){
       rows.forEach(r => myPerms[r.permission] = !!r.allowed);
     }
   } catch(e){ /* table not set up yet — defaults apply */ }
+}
+
+/* ================= Push alerts + deep links (v2.2) =================
+   APK only: after an Admin / Super Admin logs in, the Android bridge
+   hands over the FCM token and we register it in device_tokens so the
+   Supabase Edge Function can push "new access/delete request" alerts
+   to this phone. Tapping an alert opens /?open=requests (or
+   delete-requests) and lands on the right Admin Panel tab.
+   Web/PWA has no bridge, so all of this quietly does nothing there.
+   Pending counts also drive the red badge on Profile / Admin Panel. */
+let pendingCounts = {requests: 0, deletes: 0};
+const pendingTotal = () => pendingCounts.requests + pendingCounts.deletes;
+const DEEP_LINK_TAB = {requests: "requests", "delete-requests": "deletes"};
+let pendingDeepLink = null;
+try {
+  const open = new URLSearchParams(location.search).get("open");
+  if (open && DEEP_LINK_TAB[open]) pendingDeepLink = DEEP_LINK_TAB[open];
+} catch(e){}
+
+function bridgeToken(){
+  try {
+    if (window.AndroidBridge && typeof AndroidBridge.getFcmToken === "function")
+      return AndroidBridge.getFcmToken() || "";
+  } catch(e){}
+  return "";
+}
+async function registerDeviceToken(token){
+  token = token || bridgeToken();
+  if (!token || !profile || !isAdmin()) return;   // Admin + Super Admin only
+  try {
+    await restWrite("POST", "device_tokens",
+      {user_id: profile.id, token, platform: "android",
+       updated_at: new Date().toISOString()},
+      "on_conflict=token", "resolution=merge-duplicates,return=minimal");
+  } catch(e){ /* patch-v2.2 SQL not run yet — push just stays off */ }
+}
+/* Android calls this when FCM rotates the token while the app is open. */
+window.__vcOnFcmToken = token => { registerDeviceToken(token); };
+
+async function loadPendingCounts(){
+  const before = pendingTotal();
+  if (!profile || !(isSuperAdmin() || hasPerm("approve_users"))){
+    pendingCounts = {requests: 0, deletes: 0};
+  } else {
+    try {
+      const reqs = await rest("access_requests", "status=eq.pending&select=id&limit=200");
+      pendingCounts.requests = (reqs || []).length;
+    } catch(e){ pendingCounts.requests = 0; }
+    if (isSuperAdmin()){
+      try {
+        const dels = await rest("delete_requests", "status=eq.pending&select=id&limit=200");
+        pendingCounts.deletes = (dels || []).length;
+      } catch(e){ pendingCounts.deletes = 0; }
+    } else pendingCounts.deletes = 0;
+  }
+  if (pendingTotal() !== before) renderNav();
+  return pendingCounts;
+}
+/* After login / on load: register token, refresh badge, honour deep link.
+   Returns true when it navigated (caller should not go home). */
+async function afterAuthLanding(){
+  registerDeviceToken();
+  await loadPendingCounts();
+  if (pendingDeepLink && (isAdmin() || hasPerm("approve_users"))){
+    const tab = pendingDeepLink;
+    pendingDeepLink = null;
+    try { history.replaceState(null, "", location.pathname); } catch(e){}
+    go("admin", tab);
+    return true;
+  }
+  return false;
 }
 
 
@@ -838,7 +915,7 @@ function saveSession(s){
   if (s) localStorage.setItem(LS_SESSION, JSON.stringify(s));
   else localStorage.removeItem(LS_SESSION);
 }
-function clearSession(){ saveSession(null); profile = null; savedIds = new Set(); myPerms = null; compareIds = []; if (typeof renderCompareTray === "function") renderCompareTray(); }
+function clearSession(){ saveSession(null); profile = null; pendingCounts = {requests:0, deletes:0}; savedIds = new Set(); myPerms = null; compareIds = []; if (typeof renderCompareTray === "function") renderCompareTray(); }
 async function refreshSession(){
   if (!session || !session.refresh_token) return false;
   try {
@@ -969,7 +1046,9 @@ function renderNav(){
   $("#bottomNav").innerHTML = items.map(([key,label,icon]) =>
     key === "add"
       ? `<button class="add" onclick="go('add')"><span class="plus">${icon}</span><span>${label}</span></button>`
-      : `<button class="${currentNav===key?'on':''}" onclick="go('${key}')">${icon}<span>${label}</span></button>`
+      : `<button class="${currentNav===key?'on':''}" onclick="go('${key}')">${icon}<span>${label}</span>${
+          key === "profile" && pendingTotal() > 0
+            ? `<span class="navbadge">${pendingTotal() > 99 ? "99+" : pendingTotal()}</span>` : ""}</button>`
   ).join("");
 }
 function go(key, arg){
@@ -1210,7 +1289,7 @@ function viewLogin(){
       await doLogin($("#liEmail").value.trim(), $("#liPass").value);
       renderNav();
       toast("Welcome, " + (profile && profile.full_name ? profile.full_name : "member") + "!");
-      go(isApproved() ? "home" : "profile");
+      if (!(await afterAuthLanding())) go(isApproved() ? "home" : "profile");
     } catch(err){ toast(err.message, true); btn.disabled = false; btn.textContent = "Login"; }
   };
 }
@@ -1352,7 +1431,8 @@ function viewProfile(){
       <button class="menurow" onclick="go('admin')"><span class="ic">${ICONS.shield}</span>
         <span>${isSuperAdmin() ? "Super Admin Panel" : "Admin Panel"}<span class="sub">${isSuperAdmin()
           ? "Access requests, delete requests, search gaps, users, categories, backup"
-          : "Access requests, search gaps, users, categories, my delete requests"}</span></span><span class="chev">${ICONS.chev}</span></button>` : ""}
+          : "Access requests, search gaps, users, categories, my delete requests"}</span></span>${
+          pendingTotal() > 0 ? `<span class="menubadge">${pendingTotal()}</span>` : ""}<span class="chev">${ICONS.chev}</span></button>` : ""}
       <button class="menurow" onclick="editMyProfile()"><span class="ic">${ICONS.user}</span>
         <span>Edit My Profile<span class="sub">Name, mobile, company</span></span><span class="chev">${ICONS.chev}</span></button>
     </div>
@@ -1364,6 +1444,15 @@ function viewProfile(){
     </div>
     <button class="btn danger block" style="margin-top:16px" onclick="confirmSheet('Log out?','You will need to log in again to view vendor profiles.','Log Out',doLogout,true)">Log Out</button>`;
   if (!isApproved()) viewWaitingInto();
+  if (isSuperAdmin() || hasPerm("approve_users"))
+    loadPendingCounts().then(() => { if (currentNav === "profile") viewProfileRefreshBadge(); });
+}
+function viewProfileRefreshBadge(){
+  /* Re-render only if the badge number changed since this view drew. */
+  if (document.querySelector("#adminBody")) return;   /* in Admin Panel, not Profile */
+  const shown = document.querySelector(".menubadge");
+  const shownN = shown ? parseInt(shown.textContent, 10) || 0 : 0;
+  if (shownN !== pendingTotal() && document.querySelector(".menurow")) viewProfile();
 }
 function viewWaitingInto(){
   const box = $("#waitingBox"); if (!box) return;
@@ -2952,6 +3041,8 @@ async function viewAdmin(tab){
     const pendingReq = requests.filter(r => r.status === "pending").length;
     const pendingUsers = profiles.filter(p => p.role === "pending").length;
     const pendingDeletes = (deleteReqs || []).filter(r => r.status === "pending").length;
+    pendingCounts = {requests: pendingReq, deletes: isSuperAdmin() ? pendingDeletes : 0};
+    renderNav();
     const openGaps = (searchGaps || []).filter(g => g.status === "open").length;
     app.innerHTML = `
       <h3 class="sec" style="margin-top:18px"><span class="bar"></span>${isSuperAdmin() ? "Super Admin Panel" : "Admin Panel"}</h3>
@@ -2964,6 +3055,7 @@ async function viewAdmin(tab){
       </div>
       <div class="tabs">
         ${tabs.map(([k,l]) => `<button class="${adminTab===k?'on':''}" onclick="viewAdmin('${k}')">${l}${
+          k === "requests" && pendingReq ? " (" + pendingReq + ")" :
           k === "deletes" && pendingDeletes ? " (" + pendingDeletes + ")" :
           k === "gaps" && openGaps ? " (" + openGaps + ")" : ""}</button>`).join("")}
       </div>
@@ -4345,7 +4437,13 @@ async function runBulkImport(){
     }
   } catch(e){ clearSession(); }
   renderNav();
-  go("home");
+  if (session && profile){
+    if (!(await afterAuthLanding())) go("home");
+  } else if (pendingDeepLink){
+    go("login");   /* deep link honoured right after login */
+  } else {
+    go("home");
+  }
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }

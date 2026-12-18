@@ -1,6 +1,6 @@
 /* VendorConnect service worker — app-shell cache only.
    API calls (Supabase) always go to the network so data is never stale. */
-const CACHE = "vendorconnect-v13";
+const CACHE = "vendorconnect-v14";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {

@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.view.View
@@ -18,6 +19,7 @@ import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.JavascriptInterface
 import android.webkit.WebViewClient
 import android.widget.ProgressBar
 import android.widget.Toast
@@ -25,6 +27,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.google.firebase.messaging.FirebaseMessaging
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -45,6 +48,7 @@ class MainActivity : Activity() {
 
         private const val FILE_CHOOSER_REQUEST = 1001
         private const val CAMERA_PERMISSION_REQUEST = 1002
+        private const val NOTIFICATION_PERMISSION_REQUEST = 1003
     }
 
     private lateinit var webView: WebView
@@ -167,11 +171,76 @@ class MainActivity : Activity() {
         // Downloads (e.g. backup export) open in the system browser/downloader.
         webView.setDownloadListener { url, _, _, _, _ -> openExternal(url) }
 
-        if (savedInstanceState != null) {
+        // Push (v2.2): the web app reads the FCM token through this
+        // bridge after an Admin / Super Admin logs in and registers it
+        // in Supabase device_tokens.
+        webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
+        setupPush()
+
+        val deepLink = PushSupport.deepLinkUrl(intent?.getStringExtra(PushSupport.EXTRA_TARGET))
+        if (deepLink != null) {
+            // Opened by tapping a push alert: land on the right panel tab.
+            webView.loadUrl(deepLink)
+        } else if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState)
         } else {
             webView.loadUrl(APP_URL)
         }
+    }
+
+    /** JS bridge exposed to the web app as window.AndroidBridge. */
+    inner class AndroidBridge {
+        @JavascriptInterface
+        fun getFcmToken(): String = PushSupport.savedToken(this@MainActivity)
+
+        @JavascriptInterface
+        fun getPlatform(): String = "android"
+    }
+
+    private fun setupPush() {
+        PushSupport.ensureChannel(this)
+        // Android 13+ needs runtime permission before alerts can show.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                this, Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                NOTIFICATION_PERMISSION_REQUEST
+            )
+        }
+        // Forward token refreshes into the loaded page (web app upserts).
+        PushSupport.tokenListener = { token ->
+            runOnUiThread {
+                webView.evaluateJavascript(
+                    "window.__vcOnFcmToken && window.__vcOnFcmToken(" +
+                        org.json.JSONObject.quote(token) + ")",
+                    null
+                )
+            }
+        }
+        // Fetch the current token. Guarded: before google-services.json
+        // is added Firebase is not initialised and this simply no-ops,
+        // so the app keeps working without push.
+        try {
+            FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                if (task.isSuccessful && !task.result.isNullOrBlank()) {
+                    PushSupport.saveToken(this, task.result)
+                }
+            }
+        } catch (e: Exception) {
+            // Firebase not configured yet — push stays off, app unaffected.
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // App was already running when the alert was tapped.
+        PushSupport.deepLinkUrl(intent.getStringExtra(PushSupport.EXTRA_TARGET))
+            ?.let { webView.loadUrl(it) }
     }
 
     private fun launchFileChooser(params: WebChromeClient.FileChooserParams) {
@@ -338,6 +407,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        PushSupport.tokenListener = null
         webView.destroy()
         super.onDestroy()
     }
