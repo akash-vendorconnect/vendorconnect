@@ -226,8 +226,17 @@ nav.bottom button.add span{color:var(--mint)}
 .review .head .avatar{width:36px;height:36px;flex-basis:36px;font-size:15px;border-radius:11px}
 .review p{margin:4px 0 0;font-size:14px;line-height:1.55;color:#d9f5e6}
 .small{font-size:12.5px;color:var(--muted)}
-.backbtn{display:inline-flex;align-items:center;gap:6px;background:none;border:none;color:var(--mint);
-  font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:12px 8px 8px 0;min-height:44px}
+.backbtn{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);
+  color:var(--mint);border-radius:999px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;
+  padding:10px 16px 10px 12px;min-height:44px;margin-top:14px}
+.backbtn svg{width:16px;height:16px}
+.vhead{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;gap:15px;align-items:flex-start;position:relative;z-index:1}
+.vhead .avatar{width:64px;height:64px;flex:none}
+.vhead h2{overflow-wrap:break-word;word-break:break-word}
+.phead{display:grid;grid-template-columns:62px minmax(0,1fr);gap:15px;align-items:center;position:relative;z-index:1}
+.phead .avatar{width:62px;height:62px;flex:none}
+.phead h2{overflow-wrap:break-word}
+.vcard h4{overflow-wrap:break-word}
 .tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
 .tabs button{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;
   padding:10px 16px;min-height:44px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
@@ -343,7 +352,7 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
     <span class="chip" id="roleChip">Guest</span>
   </header>
   <main id="app"></main>
-  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 2.2</span></div>
+  <div class="credit">Developed By <b>Akash Rahman</b><span class="ver">Version 2.3</span></div>
 </div>
 <nav class="bottom"><div class="inner" id="bottomNav"></div></nav>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -353,8 +362,8 @@ nav.bottom button{flex:1 0 58px;font-size:10.2px;letter-spacing:-.1px}
 /* ================= Config ================= */
 const SUPABASE_URL = "https://cdarzlhegnhmogilhmhk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sqoA9AXO5dkA_FNgo_kMgg_aASmESe7";
-const APP_VERSION_CODE = 14;
-const APP_VERSION_NAME = "2.2";
+const APP_VERSION_CODE = 15;
+const APP_VERSION_NAME = "2.3";
 const LS_SESSION = "vc_session_v1";
 
 /* ================= State ================= */
@@ -498,7 +507,7 @@ async function afterAuthLanding(){
     const tab = pendingDeepLink;
     pendingDeepLink = null;
     try { history.replaceState(null, "", location.pathname); } catch(e){}
-    go("admin", tab);
+    go("admin", tab, {stack:[{key:"profile", arg:null}], force:true});
     return true;
   }
   return false;
@@ -777,7 +786,7 @@ function renderCompareTray(){
 }
 function openCompare(){
   if (compareIds.length < 2){ toast("Pick at least 2 vendors to compare.", true); return; }
-  pushView(viewCompare);
+  go("compare");
 }
 async function viewCompare(){
   if (!isApproved()) return go("login");
@@ -968,7 +977,7 @@ async function doSignup(email, password, meta){
 }
 async function doLogout(){
   try { await api("/auth/v1/logout", {method:"POST"}); } catch(e){}
-  clearSession(); navStack = []; renderNav(); go("home");
+  clearSession(); navStack = []; formSnapshot = null; go("home", null, {root:true, force:true});
   toast("Logged out. See you again!");
 }
 /* ================= Navigation ================= */
@@ -1045,29 +1054,93 @@ function renderNav(){
   }
   $("#bottomNav").innerHTML = items.map(([key,label,icon]) =>
     key === "add"
-      ? `<button class="add" onclick="go('add')"><span class="plus">${icon}</span><span>${label}</span></button>`
-      : `<button class="${currentNav===key?'on':''}" onclick="go('${key}')">${icon}<span>${label}</span>${
+      ? `<button class="add" onclick="goRoot('add')"><span class="plus">${icon}</span><span>${label}</span></button>`
+      : `<button class="${currentNav===key?'on':''}" onclick="goRoot('${key}')">${icon}<span>${label}</span>${
           key === "profile" && pendingTotal() > 0
             ? `<span class="navbadge">${pendingTotal() > 99 ? "99+" : pendingTotal()}</span>` : ""}</button>`
   ).join("");
 }
-function go(key, arg){
-  navStack = [];
-  currentNav = (key === "guestCategory") ? "categories" :
-               (key === "vendor" || key === "editVendor") ? "vendors" :
-               (key === "admin" || key === "studio" || key === "signup" || key === "request" || key === "bulk") ? "profile" : key;
+const VIEW_PARENT = {add:"vendors", editVendor:"vendors", vendor:"vendors", compare:"vendors",
+  studio:"profile", admin:"profile", bulk:"profile", saved:"home", marketplace:"home",
+  guestCategory:"categories", signup:"login", request:"login", categories:"home", vendors:"home"};
+let currentView = null, histDepth = 0, formSnapshot = null;
+const ROUTES = () => ({home:viewHome, categories:viewCategories, guestCategory:viewGuestCategory,
+  vendors:viewVendors, vendor:viewVendor, compare:viewCompare, marketplace:viewMarketplace,
+  add:() => viewVendorForm(null), editVendor:viewVendorForm, saved:viewSaved, profile:viewProfile,
+  login:viewLogin, signup:viewSignup, request:viewRequest, admin:viewAdmin,
+  studio:viewAccessStudio, bulk:viewBulkImport});
+function navFor(key){
+  return (key === "guestCategory") ? "categories" :
+         (key === "vendor" || key === "editVendor" || key === "compare") ? "vendors" :
+         (key === "admin" || key === "studio" || key === "signup" || key === "request" || key === "bulk") ? "profile" : key;
+}
+function formDirty(){
+  if (!currentView || (currentView.key !== "add" && currentView.key !== "editVendor")) return false;
+  if (formSnapshot === null) return false;
+  if (formState && (formState.cardFile || Object.keys(formState.docFiles || {}).length)) return true;
+  const now = [...document.querySelectorAll("#vendorForm input,#vendorForm select,#vendorForm textarea")]
+    .map(el => el.type === "checkbox" ? (el.checked ? "1" : "0") : el.value).join("\u0001");
+  return now !== formSnapshot;
+}
+function guardLeave(next){
+  if (!formDirty()){ next(); return; }
+  confirmSheet("Discard unsaved changes?",
+    "You have entered information that is not saved yet. Leaving now will lose it.",
+    "Discard", () => { formSnapshot = null; next(); }, true);
+}
+function renderView(key, arg){
+  currentView = {key, arg: arg === undefined ? null : arg};
+  currentNav = navFor(key);
   renderNav();
   window.scrollTo({top:0});
-  ({home:viewHome, categories:viewCategories, guestCategory:viewGuestCategory,
-    vendors:viewVendors, vendor:viewVendor, marketplace:viewMarketplace, add:() => viewVendorForm(null),
-    editVendor:viewVendorForm, saved:viewSaved, profile:viewProfile,
-    login:viewLogin, signup:viewSignup, request:viewRequest, admin:viewAdmin, studio:viewAccessStudio, bulk:viewBulkImport}[key] || viewHome)(arg);
+  (ROUTES()[key] || viewHome)(arg);
 }
-function pushView(fn){ navStack.push(fn); window.scrollTo({top:0}); fn(); }
+function go(key, arg, opts){
+  opts = opts || {};
+  const run = () => {
+    if (opts.root) navStack = [];
+    else if (opts.stack) navStack = opts.stack.slice();
+    else if (currentView && !(currentView.key === key && String(currentView.arg) === String(arg === undefined ? null : arg)))
+      navStack.push({key: currentView.key, arg: currentView.arg});
+    try {
+      const state = {vc: key, arg: arg === undefined ? null : arg};
+      if (opts.replace || !currentView) history.replaceState(state, "", location.pathname);
+      else { history.pushState(state, "", location.pathname); histDepth++; }
+    } catch(e){}
+    renderView(key, arg);
+  };
+  if (opts.force) run(); else guardLeave(run);
+}
+function goRoot(key){ go(key, null, {root:true}); }
+function pushView(fn){ fn(); }  /* legacy shim; views now route through go() */
 function back(){
-  navStack.pop();
-  const prev = navStack[navStack.length-1];
-  if (prev){ window.scrollTo({top:0}); prev(); } else go(currentNav === "categories" ? "categories" : "home");
+  guardLeave(() => {
+    if (histDepth > 0){ history.back(); return; }
+    const prev = navStack.pop();
+    if (prev){ renderView(prev.key, prev.arg); return; }
+    const parent = (currentView && VIEW_PARENT[currentView.key]) || "home";
+    go(parent, null, {root:true, replace:true, force:true});
+  });
+}
+window.addEventListener("popstate", e => {
+  const st = e.state;
+  if (!st || !st.vc) return;
+  if (formDirty()){
+    guardLeave(() => { histDepth = Math.max(0, histDepth - 1); syncStackTo(st); renderView(st.vc, st.arg); });
+    /* if user cancels, restore current entry so hardware back can be retried */
+    setTimeout(() => { if (formDirty()){ try { history.pushState({vc:currentView.key, arg:currentView.arg}, "", location.pathname); } catch(err){} } }, 50);
+    return;
+  }
+  histDepth = Math.max(0, histDepth - 1);
+  syncStackTo(st);
+  renderView(st.vc, st.arg);
+});
+function syncStackTo(st){
+  while (navStack.length){
+    const top = navStack[navStack.length - 1];
+    if (top.key === st.vc && String(top.arg) === String(st.arg)) { navStack.pop(); break; }
+    navStack.pop();
+  }
 }
 const backBtn = `<button class="backbtn" onclick="back()">${ICONS.back} Back</button>`;
 function openSheet(html){ $("#sheet").innerHTML = html; $("#modal").classList.add("open"); }
@@ -1178,7 +1251,7 @@ function filterCats(q){
 }
 function openCategory(id){
   if (isApproved()) go("vendors", id);
-  else pushView(() => viewGuestCategory(id));
+  else go("guestCategory", id);
 }
 async function viewCategories(){
   loading("Loading categories…");
@@ -1296,6 +1369,7 @@ function viewLogin(){
 function viewSignup(){
   if (session) return go("profile");
   app.innerHTML = `
+    ${backBtn}
     ${authHero("Create your account", "After sign-up, the Super Admin reviews and approves your access.")}
     <form class="card" id="suForm">
       <label class="f"><span>Full name <span class="req">*</span></span>
@@ -1337,6 +1411,7 @@ function viewSignup(){
 }
 function viewRequest(){
   app.innerHTML = `
+    ${backBtn}
     ${authHero("Request Access", "Tell us who you are. The Super Admin will review your request and approve your account.")}
     <form class="card" id="rqForm">
       <label class="f"><span>Full name <span class="req">*</span></span>
@@ -1404,8 +1479,8 @@ function viewProfile(){
   const p = profile || {};
   app.innerHTML = `
     <section class="hero" style="padding:24px 22px">
-      <div style="display:flex;gap:15px;align-items:center;position:relative;z-index:1">
-        <div class="avatar" style="width:62px;height:62px;flex-basis:62px;font-size:24px">${esc(initials(p.full_name || p.email))}</div>
+      <div class="phead">
+        <div class="avatar" style="font-size:24px">${esc(initials(p.full_name || p.email))}</div>
         <div style="min-width:0">
           <h2 style="font-size:21px;margin:0">${esc(p.full_name || "Member")}</h2>
           <p style="margin:3px 0 7px;word-break:break-all">${esc(p.email || (session.user && session.user.email) || "")}</p>
@@ -1727,14 +1802,15 @@ async function viewSaved(){
     }
     window._savedVendors = vendors;
     app.innerHTML = `
-      <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Saved Vendors</h3>
+      ${backBtn}
+      <h3 class="sec" style="margin-top:10px"><span class="bar"></span>Saved Vendors</h3>
       <div class="vlist">${vendors.length ? vendors.map(vendorCard).join("") : `
         <div class="card empty"><div class="big">${ICONS.bookmark}</div><h4>No saved vendors</h4>
         <p>Tap the bookmark icon on any vendor to save it here for quick access.</p>
         <button class="btn primary" onclick="go('vendors')">Browse Vendors</button></div>`}</div>`;
   } catch(e){ app.innerHTML = errBox(e); }
 }
-function openVendor(id){ pushView(() => viewVendor(id)); }
+function openVendor(id){ go("vendor", id); }
 const ITEM_LABELS = {product:"Products", goods:"Goods", material:"Materials", service:"Services", source:"Sources"};
 async function viewVendor(id){
   if (!isApproved()) return go("login");
@@ -1749,7 +1825,7 @@ async function viewVendor(id){
       rest("vendor_documents","vendor_id=eq." + id + "&select=*&order=created_at.asc")
     ]);
     const v = vs && vs[0];
-    if (!v){ app.innerHTML = `<div class="card empty" style="margin-top:22px"><div class="big">${ICONS.building}</div>
+    if (!v){ app.innerHTML = `${backBtn}<div class="card empty" style="margin-top:16px"><div class="big">${ICONS.building}</div>
       <h4>Vendor not found</h4><p>This vendor may have been removed.</p>
       <button class="btn primary" onclick="go('vendors')">All Vendors</button></div>`; return; }
     window._shareVendor = {v, items, contacts};
@@ -1775,12 +1851,18 @@ async function viewVendor(id){
         similar = (rows || []).sort((a,b) => vendorScore(b).total - vendorScore(a).total).slice(0, 4);
       } catch(e){ similar = []; }
     }
+    const editDeleteBtns = (canEdit || canDeleteBtn()) ? `
+      <div style="display:flex;gap:10px;margin:14px 0 2px">
+        ${canEdit ? `<button class="btn primary" style="flex:1" onclick="go('editVendor','${v.id}')">${ICONS.edit} Edit Vendor</button>` : ""}
+        ${isSuperAdmin() ? `<button class="btn danger" style="flex:1" onclick="deleteVendor('${v.id}', ${JSON.stringify(v.name).replace(/"/g,"&quot;")})">${ICONS.trash} Delete Vendor</button>`
+          : canRequestDelete() ? `<button class="btn danger" style="flex:1" onclick="deleteEntity('vendor','${v.id}', ${JSON.stringify(v.name).replace(/"/g,"&quot;")},'${v.id}')">${ICONS.trash} Request Delete</button>` : ""}
+      </div>` : "";
     app.innerHTML = `
       ${backBtn}
       <section class="hero" style="padding:24px 22px">
-        <div style="display:flex;gap:15px;align-items:flex-start;position:relative;z-index:1">
-          <div class="avatar" style="width:64px;height:64px;flex-basis:64px;font-size:25px">${esc(initials(v.name))}</div>
-          <div style="flex:1;min-width:0">
+        <div class="vhead">
+          <div class="avatar" style="font-size:25px">${esc(initials(v.name))}</div>
+          <div style="min-width:0">
             <h2 style="font-size:22px;margin:0">${esc(v.name)}</h2>
             <p style="margin:4px 0 8px"><span class="inline-ic">${catIcon(v.category_id)}</span> ${esc(catName(v.category_id) || "General")}
               ${v.vendor_type ? " · " + (v.vendor_type === "import" ? "Import" : "Local") : ""}
@@ -1793,6 +1875,7 @@ async function viewVendor(id){
         </div>
         ${v.description ? `<p style="margin-top:16px;position:relative;z-index:1">${esc(v.description)}</p>` : ""}
       </section>
+      ${editDeleteBtns}
 
       <div class="card">
         ${v.address ? `<div class="kv"><span class="k"><span class="inline-ic">${ICONS.pin}</span>Address</span><span class="v">${esc(v.address)}${v.area ? ", " + esc(v.area) : ""}${v.city ? ", " + esc(v.city) : ""}</span></div>` : ""}
@@ -1858,12 +1941,7 @@ async function viewVendor(id){
         ${compareBtnHtml(v.id)}
         <a href="#" onclick="event.preventDefault();shareCurrentVendor()">${ICONS.share}Share on WhatsApp</a>
       </div>
-      ${canEdit || canDeleteBtn() ? `
-      <div style="display:flex;gap:10px;margin-top:16px">
-        ${canEdit ? `<button class="btn" style="flex:1" onclick="go('editVendor','${v.id}')">${ICONS.edit} Edit Vendor</button>` : ""}
-        ${isSuperAdmin() ? `<button class="btn danger" style="flex:1" onclick="deleteVendor('${v.id}', ${JSON.stringify(v.name).replace(/"/g,"&quot;")})">${ICONS.trash} Delete Vendor</button>`
-          : canRequestDelete() ? `<button class="btn danger" style="flex:1" onclick="deleteEntity('vendor','${v.id}', ${JSON.stringify(v.name).replace(/"/g,"&quot;")},'${v.id}')">${ICONS.trash} Request Delete</button>` : ""}
-      </div>` : ""}`;
+      ${editDeleteBtns}`;
     if (v.visiting_card_path) loadCardImage(v.visiting_card_path);
   } catch(e){ app.innerHTML = errBox(e); }
 }
@@ -2052,7 +2130,7 @@ async function viewVendorForm(editId){
 function renderVendorForm(){
   const f = formState, v = f.vendor;
   app.innerHTML = `
-    ${f.editId ? backBtn : ""}
+    ${backBtn}
     <h3 class="sec" style="margin-top:16px"><span class="bar"></span>${f.editId ? "Edit Vendor" : "Add New Vendor"}</h3>
 
     <div class="card" style="margin-bottom:14px">
@@ -2117,6 +2195,8 @@ function renderVendorForm(){
       <p class="small" style="text-align:center;margin:12px 0 0">${isSuperAdmin() ? "Only the Super Admin can delete vendor data." : canRequestDelete() ? "Removing saved contacts, items or documents sends a delete request to the Super Admin." : "Saved contacts and documents can only be removed with Super Admin approval."} Please enter correct information.</p>
     </form>`;
   renderContactRows(); renderItemRows(); renderDocRows();
+  formSnapshot = [...document.querySelectorAll("#vendorForm input,#vendorForm select,#vendorForm textarea")]
+    .map(el => el.type === "checkbox" ? (el.checked ? "1" : "0") : el.value).join("\u0001");
   $("#cardFile").onchange = e => { if (e.target.files[0]) handleCardFile(e.target.files[0]); };
   $("#vendorForm").onsubmit = saveVendor;
 }
@@ -2425,9 +2505,8 @@ async function saveVendor(e){
     toast(f.editId ? "Vendor updated successfully." : "Vendor added successfully!");
     if (deleteRequested) toast(deleteRequested + " delete request(s) sent to Super Admin for confirmation.");
     if (deleteBlocked) toast("Note: saved contacts/documents can only be removed with Super Admin approval.", true);
-    navStack = [];
-    currentNav = "vendors"; renderNav();
-    pushView(() => viewVendor(vendorId));
+    formSnapshot = null;
+    go("vendor", vendorId, {stack:[{key:"vendors", arg:null}], force:true});
   } catch(err){
     toast(err.message, true);
     btn.disabled = false; btn.textContent = f.editId ? "Save Changes" : "Add Vendor";
@@ -2604,7 +2683,8 @@ function leadDays(t){
 async function viewMarketplace(){
   if (isApproved() && !hasPerm("marketplace_access")){
     app.innerHTML = `
-      <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Marketplace</h3>
+      ${backBtn}
+      <h3 class="sec" style="margin-top:10px"><span class="bar"></span>Marketplace</h3>
       <div class="card empty"><div class="big">${ICONS.lock}</div>
         <h4>No Marketplace access</h4>
         <p>Your role does not include Marketplace access. Please contact the Super Admin if you need it.</p>
@@ -2613,7 +2693,8 @@ async function viewMarketplace(){
   }
   if (!isApproved()){
     app.innerHTML = `
-      <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Marketplace</h3>
+      ${backBtn}
+      <h3 class="sec" style="margin-top:10px"><span class="bar"></span>Marketplace</h3>
       <div class="card empty"><div class="big">${ICONS.lock}</div>
         <h4>Members only</h4>
         <p>The Marketplace compares vendor prices, quality ratings and sourcing options.
@@ -2630,7 +2711,8 @@ async function viewMarketplace(){
 function renderMarketplace(){
   const ms = marketState;
   app.innerHTML = `
-    <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Marketplace</h3>
+    ${backBtn}
+      <h3 class="sec" style="margin-top:10px"><span class="bar"></span>Marketplace</h3>
     <p class="small" style="margin:0 2px 4px">Find where a product is available, which vendor gives the best price and quality, and where to source it — inside Bangladesh or abroad.</p>
     <div class="tabs">
       <button class="${ms.tab==='search'?'on':''}" onclick="marketTab('search')">${""}Product Search</button>
@@ -3019,6 +3101,7 @@ async function viewAdmin(tab){
     toast("Admin access only.", true); return go("profile");
   }
   if (tab) adminTab = tab;
+  if (currentView && currentView.key === "admin") currentView.arg = adminTab;
   const tabs = [];
   if (isSuperAdmin() || hasPerm("approve_users")) tabs.push(["requests","Access Requests"]);
   if (isSuperAdmin()) tabs.push(["deletes","Delete Requests"]);
@@ -3045,7 +3128,8 @@ async function viewAdmin(tab){
     renderNav();
     const openGaps = (searchGaps || []).filter(g => g.status === "open").length;
     app.innerHTML = `
-      <h3 class="sec" style="margin-top:18px"><span class="bar"></span>${isSuperAdmin() ? "Super Admin Panel" : "Admin Panel"}</h3>
+      ${backBtn}
+      <h3 class="sec" style="margin-top:10px"><span class="bar"></span>${isSuperAdmin() ? "Super Admin Panel" : "Admin Panel"}</h3>
       <div class="stats">
         <div class="stat"><b>${pendingReq}</b><span>Pending Requests</span></div>
         <div class="stat"><b>${pendingUsers}</b><span>Pending Users</span></div>
@@ -3585,6 +3669,7 @@ let studioFilter = {q:"", role:""};
 async function viewAccessStudio(tab){
   if (!isSuperAdmin()){ toast("Access Studio is for the Super Admin only.", true); return go("profile"); }
   if (tab) studioTab = tab;
+  if (currentView && currentView.key === "studio") currentView.arg = studioTab;
   loading("Loading Access Studio…");
   try {
     const [profiles, perms] = await Promise.all([
@@ -3595,7 +3680,8 @@ async function viewAccessStudio(tab){
     window._studioPerms = perms;   /* null = patch not run yet */
     const counts = r => profiles.filter(p => p.role === r).length;
     app.innerHTML = `
-      <h3 class="sec" style="margin-top:18px"><span class="bar"></span>Access Studio</h3>
+      ${backBtn}
+      <h3 class="sec" style="margin-top:10px"><span class="bar"></span>Access Studio</h3>
       <p class="small" style="margin:0 2px 4px">Manage every user, assign roles, and control what each role can access. Super Admin only.</p>
       <div class="stats">
         <div class="stat"><b>${profiles.length}</b><span>All Users</span></div>
@@ -3868,7 +3954,7 @@ function parseGoogleSheetLink(url){
 function viewBulkImport(){
   if (!isApproved()) return go("login");
   if (!hasPerm("bulk_import")){
-    app.innerHTML = `<div class="card empty" style="margin-top:26px"><div class="big">${ICONS.lock}</div>
+    app.innerHTML = `${backBtn}<div class="card empty" style="margin-top:16px"><div class="big">${ICONS.lock}</div>
       <h4>No Bulk Import access</h4>
       <p>Your role does not include bulk import. Please contact the Super Admin if you need it.</p>
       <button class="btn primary" onclick="go('vendors')">Browse Vendors</button></div>`;
